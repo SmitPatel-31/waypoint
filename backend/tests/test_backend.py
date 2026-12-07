@@ -304,6 +304,22 @@ class Flights(unittest.TestCase):
         self.assertEqual(nearest(0.0, -140.0), [])  # mid-Pacific
 
 
+class ArrivalDay(unittest.TestCase):
+    def test_days_before_landing_are_empty_and_landing_day_starts_late(self):
+        from waypoint.planner import day_window
+        data = {"trip": {"start_date": "2027-01-06"},
+                "transport": [{"mode": "flight", "arrival_local": "2027-01-07 19:10"}]}
+        self.assertEqual(day_window(data, 0, 4, "flight"), ("23:59", "23:59"))
+        self.assertEqual(day_window(data, 1, 4, "flight"), ("21:10", "23:59"))
+        self.assertEqual(day_window(data, 2, 4, "flight"), ("00:00", "23:59"))
+        self.assertEqual(day_window(data, 3, 4, "flight"), ("00:00", "13:30"))
+
+    def test_without_a_fare_the_assumption_stays(self):
+        from waypoint.planner import day_window
+        data = {"trip": {"start_date": "2027-01-06"}, "transport": [{"mode": "flight"}]}
+        self.assertEqual(day_window(data, 0, 4, "flight")[0], "15:00")
+
+
 class ToolSchemas(unittest.TestCase):
     def test_no_enum_on_a_type_list(self):
         """The live API rejected {"type": ["string","null"], "enum": [...]} with a 400 (2026-12-07); use anyOf."""

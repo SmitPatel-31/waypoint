@@ -38,10 +38,31 @@ def travel_minutes(a, b):
     return round(haversine_km((a["lat"], a["lon"]), (b["lat"], b["lon"])) / CITY_KMH * 60 + 10)
 
 
+ARRIVAL_BUFFER_MIN = 120  # landing -> bags, transfer, check-in
+
+
+def flight_arrival(data):
+    """(date, 'HH:MM') local arrival of the flight in the plan, from the chosen fare; None if no fare."""
+    fl = next((t for t in data.get("transport", []) if t["mode"] == "flight"), None)
+    a = (fl or {}).get("arrival_local")
+    if not a or len(a) < 16:
+        return None
+    return date.fromisoformat(a[:10]), a[11:16]
+
+
 def day_window(data, day_index, n_days, mode):
-    """Earliest start / latest end on arrival and departure days (assumptions, recorded in notes)."""
+    """Earliest start / latest end per day. With a real fare, days before it lands are travel days
+    (empty window) and the landing day starts 2 h after landing; otherwise the assumptions in notes."""
     lo, hi = "00:00", "23:59"
-    if day_index == 0:
+    arr = flight_arrival(data) if mode == "flight" else None
+    if arr:
+        d = date.fromisoformat(data["trip"]["start_date"]) + timedelta(days=day_index)
+        if d < arr[0]:
+            return "23:59", "23:59"  # in the air / in transit: no stops
+        if d == arr[0]:
+            m = min(minutes(arr[1]) + ARRIVAL_BUFFER_MIN, 23 * 60 + 59)
+            lo = f"{m // 60:02d}:{m % 60:02d}"
+    elif day_index == 0:
         lo = "15:00" if mode == "flight" else "13:00"
     if day_index == n_days - 1 and n_days > 1:
         hi = "13:30"
@@ -159,9 +180,21 @@ def build_plan(data, selection, engine):
     lodge = by_id.get(selection.get("lodging_id")) if selection.get("lodging_id") else lodging_choice(data, used_areas)
     rooms = math.ceil(trip["travelers"] / 2)
     facts["f-lodging"] = lodging_fact(data, lodge, rooms)
-    nights = max(0, len(dates) - 1)
-    notes = [f"Arrival day starts {day_window(data, 0, len(dates), mode)[0]}; departure day ends "
-             f"{day_window(data, len(dates) - 1, len(dates), mode)[1]} (assumptions).",
+    arr = flight_arrival(data) if mode == "flight" else None
+    # nights in a bed: from the landing date (not the trip start) to the last day
+    nights = max(0, (dates[-1] - max(arr[0], dates[0])).days) if arr else max(0, len(dates) - 1)
+    for i, d in enumerate(days):
+        lo, hi = day_window(data, i, len(dates), mode)
+        if arr and minutes(lo) >= 22 * 60:
+            d["travel_note"] = (f"Travel day: the flight lands {arr[0].isoformat()} {arr[1]} local"
+                                if dates[i] >= arr[0] else "Travel day: in transit")
+    arrival_note = (f"The fare in the plan lands {arr[0].isoformat()} {arr[1]} local; that day starts "
+                    f"{ARRIVAL_BUFFER_MIN // 60} h later" + (", and earlier days are travel days" if arr[0] > dates[0] else "")
+                    + f". Departure day ends {day_window(data, len(dates) - 1, len(dates), mode)[1]} (assumption: "
+                    "return flight times not looked up)." if arr else
+                    f"Arrival day starts {day_window(data, 0, len(dates), mode)[0]}; departure day ends "
+                    f"{day_window(data, len(dates) - 1, len(dates), mode)[1]} (assumptions).")
+    notes = [arrival_note,
              f"Travel times between stops are estimates at {CITY_KMH:.0f} km/h + 10 min, not routed."]
     return {"trip_id": f"{trip['origin']}->{trip['destination']} {trip['start_date']}", "currency": "USD",
             "engine": engine, "origin": trip["origin"], "destination": trip["destination"],

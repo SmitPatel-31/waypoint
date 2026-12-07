@@ -10,7 +10,7 @@ from .geo import haversine_km
 
 URL = "https://serpapi.com/search"
 # Whether Google Flights' `price` covers all `adults` or one. Set from a live check (see FRICTIONAL.md).
-PRICE_IS_PARTY_TOTAL = None
+PRICE_IS_PARTY_TOTAL = True  # checked live 2026-12-07: BOS-KIX 2 adults $2182 = 2 x $1091 (1 adult), same flights
 
 
 def flight_estimate(a, b):
@@ -67,7 +67,7 @@ def fares(a, b, outbound, inbound, adults, today):
     d = f.data
     if d.get("error"):
         raise ToolError("not_found", f"SerpApi: {str(d['error'])[:200]}", "SerpApi Google Flights")
-    opts = parse_options(d)
+    opts = parse_options(d, limit=8)
     if not opts:
         raise ToolError("not_found", "Google Flights returned no priced options for these dates", "SerpApi Google Flights")
     meta = d.get("search_metadata") or {}

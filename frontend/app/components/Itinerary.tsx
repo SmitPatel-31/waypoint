@@ -38,7 +38,8 @@ export default function Itinerary({ plan, issues }: { plan: Plan; issues: Issue[
             <h3>Day {d.day} <span className="muted">{weekday(d.date)} · {d.area ?? "no area"}</span></h3>
           </div>
           <div className="dayflex">
-            {d.blocks.length === 0 ? <p className="warn">Nothing scheduled: no open, reachable listing fit this day.</p> : (
+            {d.blocks.length === 0 ? (d.travel_note ? <p className="muted">✈ {d.travel_note}</p>
+              : <p className="warn">Nothing scheduled: no open, reachable listing fit this day.</p>) : (
               <ul>{d.blocks.map((b, i) => <BlockRow key={b.id} b={b} plan={plan} issues={issues} n={i + 1} />)}</ul>
             )}
             <DayMap blocks={d.blocks} />

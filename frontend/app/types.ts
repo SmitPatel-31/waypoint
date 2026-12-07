@@ -17,7 +17,7 @@ export type Block = {
   place_id: string; kind: string | null; lat: number | null; lon: number | null; url?: string | null;
   summary?: string; cost_fact: string; hours_fact: string; fixed: boolean;
 };
-export type Day = { day: number; date: string; area: string | null; blocks: Block[] };
+export type Day = { day: number; date: string; area: string | null; blocks: Block[]; travel_note?: string };
 export type Plan = {
   trip_id: string; currency: string; engine: string; origin: string; destination: string;
   transport: { mode: string; cost_fact: string; round_trip: boolean };
@@ -36,7 +36,7 @@ export type TransportOption = {
   price: { status: string; usd?: number; basis?: string; reason?: string; assumption?: boolean };
   fares?: Fare[]; departure_airports?: Airport[]; arrival_airports?: Airport[];
   price_insights?: { lowest_price?: number; price_level?: string; typical_price_range?: number[] };
-  google_flights_url?: string; retrieved_at?: string;
+  google_flights_url?: string; retrieved_at?: string; arrival_local?: string; chosen_fare?: number;
 };
 export type Airport = { iata: string; name: string; city: string; country: string; km: number };
 export type Fare = {

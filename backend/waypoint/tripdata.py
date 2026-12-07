@@ -154,7 +154,12 @@ def gather(trip_in: dict, today: date | None = None) -> dict:
               "price": {"status": "unavailable", "reason": "no fare source; check an airline or fare search"}}
         fr = attempt("flight fares", lambda: flights.fares(a, b, start, end, trip["travelers"], today)) if fe["sensible"] else None
         if fr:
-            best = fr["options"][0]
+            # Cheapest fare among those landing on the earliest date seen: a fare $5 cheaper that lands a
+            # day later costs a day of the trip. The full list stays visible.
+            first_day = min(o["arrive"][:10] for o in fr["options"])
+            best = min((o for o in fr["options"] if o["arrive"][:10] == first_day), key=lambda o: o["price"])
+            fl["arrival_local"] = best["arrive"]
+            fl["chosen_fare"] = fr["options"].index(best)
             party = best["price"] if flights.PRICE_IS_PARTY_TOTAL else best["price"] * trip["travelers"]
             fl.update({"fares": fr["options"], "departure_airports": fr["departure_airports"],
                        "arrival_airports": fr["arrival_airports"], "price_insights": fr["price_insights"],
@@ -164,7 +169,8 @@ def gather(trip_in: dict, today: date | None = None) -> dict:
                 fl["door_to_door_h"] = round(best["total_minutes"] / 60 + 2.0, 1)
                 fl["time_basis"] = "cheapest fare's outbound flight time (Google Flights) + 2 h airports"
             fl["price"] = {"status": "ok", "usd": round(party, 2),
-                           "basis": (f"cheapest round-trip economy fare {best['from']}→{best['to']} "
+                           "basis": (("cheapest" if best is fr["options"][0] else f"cheapest fare landing {first_day}") +
+                                     f" round-trip economy {best['from']}→{best['to']} "
                                      f"({', '.join(best['airlines']) or 'airline not given'}, {best['stops']} stop(s)), "
                                      + (f"${best['price']:.2f} for {trip['travelers']} adult(s)" if flights.PRICE_IS_PARTY_TOTAL
                                         else f"${best['price']:.2f} x {trip['travelers']} adult(s)")

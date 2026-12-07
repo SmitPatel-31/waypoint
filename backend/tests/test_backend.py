@@ -255,5 +255,24 @@ class ClaudeLoop(unittest.TestCase):
         self.assertEqual(r["plan"]["days"][1], plan["days"][1])
 
 
+
+class ToolSchemas(unittest.TestCase):
+    def test_no_enum_on_a_type_list(self):
+        """The live API rejected {"type": ["string","null"], "enum": [...]} with a 400 (2026-12-07); use anyOf."""
+        from waypoint.claude_agent import READ_TOOLS, SUBMIT_PLAN, SUBMIT_DAY
+
+        def walk(node, path):
+            if isinstance(node, dict):
+                if "enum" in node and isinstance(node.get("type"), list):
+                    self.fail(f"enum next to a type list at {path}")
+                for k, v in node.items():
+                    walk(v, f"{path}.{k}")
+            elif isinstance(node, list):
+                for i, v in enumerate(node):
+                    walk(v, f"{path}[{i}]")
+        for t in READ_TOOLS + [SUBMIT_PLAN, SUBMIT_DAY]:
+            walk(t["input_schema"], t["name"])
+
+
 if __name__ == "__main__":
     unittest.main()

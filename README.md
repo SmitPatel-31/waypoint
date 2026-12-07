@@ -71,7 +71,7 @@ The Next.js page (http://localhost:3000) uses these same endpoints: plan form, t
 | Planner/editor | Claude `claude-opus-5-5` (needs credentials) | Otherwise the rules planner; "relaxed" edits only |
 
 ## What ran (2026-12-07, in Smit's session, run by Claude)
-- `python -m unittest discover -s tests` in `backend/`: 51 tests OK (27 contract + 24 backend). The Claude
+- `python -m unittest discover -s tests` in `backend/`: 52 tests OK (27 contract + 25 backend). The Claude
   loop tests use a scripted fake client, so they check our loop, policy and budget, not real model behavior.
 - Live `gather` + rules planner, returning plans with sourced places: Boston→Los Angeles, Boston→New York City,
   Boston→Kyoto, Chicago→Austin, Seattle→Portland (Oregon), Boston→Portland (Maine), Boston→Paris,
@@ -82,13 +82,15 @@ The Next.js page (http://localhost:3000) uses these same endpoints: plan form, t
   relaxed" → diff showed only day 2 changed (2 stops removed, 1 added, budget $198.95 → $192.71) → approved
   under the name "Claude (UI test, not a human approval)" → trip v1 → v2, decision listed with its hash.
   `npx tsc --noEmit` and `eslint app` clean.
+- Live Claude (`claude-opus-5-5`), after fixing a schema the API rejected: Kyoto plan done in 3 calls
+  (35,426 in / 2,455 out tokens); edit "swap day 2 to museums and keep lunch" done in 2 calls, only day 2 changed.
 - Failures seen and handled: Overpass places API overloaded (not used); Wikimedia HTTP 429 (Retry-After
   honored; a failed district page is recorded and the plan continues); OSRM has no route Boston→Kyoto
   (recorded; flight only).
 
 ## What did not run / is not built
-- **No live Claude call yet:** no credentials on this machine. `claude_agent.py` follows the Anthropic
-  Python SDK docs but has only run against a fake client.
+- Claude has run live only twice so far: one plan and one edit, both for Kyoto (see FRICTIONAL.md, 2026-12-07).
+  There is no eval set yet, so no claim about how often it succeeds.
 - No fares (no keyless source). No events without a Ticketmaster key. Train/bus has no data.
 - Travel time between stops is an estimate, not routed. Many Wikivoyage listings lack hours or prices;
   they show as unknown or unavailable.

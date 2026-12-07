@@ -35,7 +35,7 @@ READ_TOOLS = [
                     "price per person in USD or null, and opening windows on the given trip day. Use the ids in submissions.",
      "input_schema": {"type": "object", "additionalProperties": False, "required": ["area", "kind", "interest", "day"],
                       "properties": {"area": {"type": ["string", "null"], "description": "area name or null for all"},
-                                     "kind": {"type": ["string", "null"], "enum": ["see", "do", "eat", "drink", "buy", "sleep", None]},
+                                     "kind": {"anyOf": [{"type": "string", "enum": ["see", "do", "eat", "drink", "buy", "sleep"]}, {"type": "null"}]},
                                      "interest": {"type": ["string", "null"]},
                                      "day": {"type": ["integer", "null"], "description": "trip day number for hours"}}}},
     {"name": "search_guides", "strict": True,

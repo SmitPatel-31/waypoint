@@ -218,7 +218,42 @@ class ClaudeLoop(unittest.TestCase):
         results = [c for m in client.calls[-1]["messages"] if m["role"] == "user" and isinstance(m["content"], list)
                    for c in m["content"] if isinstance(c, dict) and c.get("tool_use_id") == "tu3"]
         self.assertTrue(results and results[0]["is_error"])  # the checker's errors went back to the model
-        self.assertEqual(client.calls[0]["model"], "claude-opus-5-5")
+        self.assertEqual(client.calls[0]["model"], os.environ.get("WAYPOINT_MODEL") or "claude-haiku-5-5")
+
+    def test_model_setting_and_server_fallback_only_where_supported(self):
+        from unittest import mock
+        from waypoint.claude_agent import Agent
+        for model, has_fallback in [("", False), ("claude-haiku-5-5", False), ("claude-sonnet-5-5", True), ("claude-opus-5-5", True)]:
+            with mock.patch.dict(os.environ, {"WAYPOINT_MODEL": model}):
+                client = FakeClient([resp(tool_use(1, "submit_plan", {"days": GOOD_DAYS, "lodging_id": "p-h"}))])
+                a = Agent(synthetic_data(), client=client, max_steps=2)
+                self.assertEqual(a.plan()["status"], "done")
+                call = client.calls[0]
+                self.assertEqual(call["model"], model or "claude-haiku-5-5")
+                self.assertEqual("fallbacks" in call, has_fallback, model)
+                self.assertEqual(a.usage["model"], model or "claude-haiku-5-5")
+
+    def test_notable_event_that_fits_is_sent_back_once(self):
+        from waypoint.claude_agent import Agent
+        data = synthetic_data()
+        ev = dict(data["places"][0], id="p-ev", kind="event", name="Lantern Festival", event_time="17:00", price=None,
+                  price_raw="", hours={"2027-03-08": {"status": "open", "open": "17:00", "close": "19:00"},
+                                       "2027-03-09": {"status": "closed"}})
+        data["places"].append(ev)
+        with_event = [{"day": 1, "blocks": [
+            {"place_id": "p-m1", "slot": "afternoon", "start": "14:00", "end": "16:00"},
+            {"place_id": "p-ev", "slot": "event", "start": "17:00", "end": "19:00"},
+            {"place_id": "p-e2", "slot": "dinner", "start": "19:30", "end": "21:00"}]}, GOOD_DAYS[1]]
+        sub = lambda i, days: resp(tool_use(i, "submit_plan", {"days": days, "lodging_id": "p-h"}))
+        # skipped once -> sent back with the error; skipped again -> accepted, the miss kept as a warning
+        a = Agent(data, client=FakeClient([sub(1, GOOD_DAYS), sub(2, GOOD_DAYS)]), max_steps=3)
+        self.assertEqual(a.plan()["status"], "done")
+        self.assertEqual([t["status"] for t in a.trace], ["rejected_submission", "accepted"])
+        self.assertIn("notable_event_missing", [e["code"] for e in a.trace[0]["errors"]])
+        # scheduled -> accepted on the first submission
+        a = Agent(data, client=FakeClient([sub(1, with_event)]), max_steps=2)
+        self.assertEqual(a.plan()["status"], "done")
+        self.assertEqual([t["status"] for t in a.trace], ["accepted"])
 
     def test_saying_done_without_submitting_is_not_done(self):
         from waypoint.claude_agent import Agent

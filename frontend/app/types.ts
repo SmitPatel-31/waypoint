@@ -64,7 +64,7 @@ export type Decision = {
 };
 export type TraceStep = { step: number; tool?: string; status: string; errors?: Issue[] };
 export type Run = { kind: string; engine: string; status: string | null; trace?: TraceStep[]; error?: string;
-  fallback?: string; day?: number; request?: string; usage?: { input_tokens: number; output_tokens: number; calls: number } | null };
+  fallback?: string; day?: number; request?: string; usage?: { model?: string; input_tokens: number; output_tokens: number; calls: number } | null };
 export type Place = { name: string; admin1?: string; country?: string; country_code?: string; lat: number; lon: number; timezone?: string };
 
 export type TripInput = {

@@ -20,7 +20,7 @@ export default function Sources({ sources, errors, runs }: { sources: Source[]; 
       <h3 style={{ marginTop: 18 }}>Agent runs</h3>
       <ul>{runs.map((r, i) => (
         <li key={i} className="passage small"><b>{r.kind}</b> · {r.engine} · <span className={r.status === "done" ? "ok" : "warn"}>{r.status}</span>
-          {r.usage && <span className="muted"> · {r.usage.calls} call(s), {r.usage.input_tokens.toLocaleString()} in / {r.usage.output_tokens.toLocaleString()} out tokens</span>}
+          {r.usage && <span className="muted"> · {r.usage.model ? `${r.usage.model} · ` : ""}{r.usage.calls} call(s), {r.usage.input_tokens.toLocaleString()} in / {r.usage.output_tokens.toLocaleString()} out tokens</span>}
           {r.fallback && <div className="muted xs">{r.fallback}</div>}{r.error && <div className="bad xs">{r.error}</div>}</li>
       ))}</ul>
     </details>

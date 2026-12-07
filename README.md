@@ -75,7 +75,7 @@ without API cost). Trips live in memory; `http://localhost:3000/?trip=<id>` reop
 | Event notability | Wikipedia search API (keyless) | Exact title match; never classes, workshops or meetups |
 | Flights | SerpApi Google Flights (needs `SERPAPI_KEY`, free tier) + OurAirports nearest airports | Without a key: fare unavailable, time is a great-circle estimate. Search only, never books |
 | City type-ahead | Open-Meteo geocoding (`GET /api/suggest?q=`) | Shows each place's nearest airports |
-| Planner/editor | Claude `claude-opus-5-5` (needs credentials) | Otherwise the rules planner; "relaxed" edits only |
+| Planner/editor | Claude `claude-haiku-5-5` by default; `WAYPOINT_MODEL` in backend/.env picks Sonnet/Opus (needs credentials) | Otherwise the rules planner; "relaxed" edits only |
 
 ## What ran (2026-12-07, in Smit's session, run by Claude)
 - `python -m unittest discover -s tests` in `backend/`: 61 tests OK (27 contract + 34 backend). The Claude

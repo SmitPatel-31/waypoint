@@ -12,17 +12,25 @@ Claude saying it is finished, without an accepted submission, is never "done".
 Claude never states prices or hours: it picks place ids; facts are attached from sources.
 """
 import json
+import os
 import re
 from datetime import date
 
 from .edit import check_edit
 from .guide_search import search as guide_search
-from .planner import SLOTS, build_plan, choose_mode, day_window, replace_day, trip_dates
+from .planner import SLOTS, build_plan, choose_mode, day_window, event_block, replace_day, trip_dates
 from .policy import PermissionDenied, authorize
 from .validator import validate
 
-MODEL = "claude-opus-5-5"
+# Default: Claude Haiku 5.5, the low-cost tier ($0.10 / $0.50 per million tokens for prompts up to 100K tokens).
+# Override with WAYPOINT_MODEL in backend/.env, e.g. claude-sonnet-5-5 ($2 / $10) or claude-opus-5-5 ($4 / $20).
+DEFAULT_MODEL = "claude-haiku-5-5"
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
+NO_SERVER_FALLBACK = ("claude-haiku-",)  # Haiku has no server-side fallback; send the option only to models that do
+
+
+def model_id() -> str:
+    return os.environ.get("WAYPOINT_MODEL", "").strip() or DEFAULT_MODEL
 HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 BLOCK = {"type": "object", "additionalProperties": False, "required": ["place_id", "slot", "start", "end"],
@@ -95,7 +103,7 @@ class Agent:
             client = anthropic.Anthropic()
         self.client = client
         self.dates = trip_dates(data["trip"])
-        self.trace, self.usage = [], {"input_tokens": 0, "output_tokens": 0, "calls": 0}
+        self.trace, self.usage = [], {"model": model_id(), "input_tokens": 0, "output_tokens": 0, "calls": 0}
 
     # ----- read tools -----
     def _search_places(self, area, kind, interest, day):
@@ -131,10 +139,11 @@ class Agent:
     def _loop(self, system, user, tools, on_submit):
         messages = [{"role": "user", "content": user}]
         for step in range(1, self.max_steps + 1):
+            model = model_id()
+            extra = {} if model.startswith(NO_SERVER_FALLBACK) else {"betas": [FALLBACK_BETA], "fallbacks": "default"}
             resp = self.client.beta.messages.create(
-                model=MODEL, max_tokens=16000, system=system, tools=tools, messages=messages,
-                thinking={"type": "adaptive"}, output_config={"effort": self.effort},
-                betas=[FALLBACK_BETA], fallbacks="default")
+                model=model, max_tokens=16000, system=system, tools=tools, messages=messages,
+                thinking={"type": "adaptive"}, output_config={"effort": self.effort}, **extra)
             self.usage["calls"] += 1
             u = getattr(resp, "usage", None)
             if u is not None:
@@ -201,13 +210,30 @@ class Agent:
         mode = choose_mode(data)
         n = len(self.dates)
 
+        # Notable events that fit a day's window must be scheduled (same rule as the rules planner).
+        # Enforced once: if the model resubmits without one, the plan is accepted and the miss stays a warning.
+        fitting = {}
+        for i, d in enumerate(self.dates):
+            ev = event_block(data, d, day_window(data, i, n, mode), set(fitting))
+            if ev:
+                fitting[ev["place_id"]] = (i + 1, ev["start"], ev["end"])
+        reminded = {"done": False}
+
         def on_submit(inp):
             shape = self._check_shape(inp["days"], n)
             if shape:
                 return False, {"errors": shape}, None
             p = build_plan(data, {"days": inp["days"], "lodging_id": inp.get("lodging_id"), "transport_mode": mode}, "claude")
             issues = validate(p, trip)
+            used = {b["place_id"] for d in inp["days"] for b in d["blocks"]}
+            missing = [{"code": "notable_event_missing", "level": "error" if not reminded["done"] else "warning",
+                        "where": pid, "detail": f"notable event fits day {day} {s_}-{e_}; schedule it then, moving that day "
+                                                f"to the event's area, unless it truly cannot fit"}
+                       for pid, (day, s_, e_) in fitting.items() if pid not in used]
+            issues += missing
             errs = [i for i in issues if i["level"] == "error"]
+            if missing:
+                reminded["done"] = True
             if errs:
                 return False, {"errors": errs}, None
             from .budget import compute

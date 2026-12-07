@@ -48,6 +48,9 @@ cd backend && .venv/bin/uvicorn waypoint.api:app --port 8000
 cd frontend && npm install && npm run dev
 ```
 Optional: copy `backend/.env.example` to `backend/.env` and add keys, or run `ant auth login`, to turn on the Claude agent.
+Optional: for real day maps, put a Mapbox **public** token (starts with `pk.`, ideally URL-restricted to your
+site) in `frontend/.env.local` as `NEXT_PUBLIC_MAPBOX_TOKEN=pk....` and restart `npm run dev`. Without it, or if
+Mapbox refuses the token, each day shows a coordinate sketch instead.
 
 ### Live API (any city)
 ```bash

@@ -14,6 +14,8 @@ What I used, what I wrote, what Claude contributed (with dates), third-party lic
   is shown on every fact (page + revision link). Any redistributed excerpt keeps that license.
 - Destination photo: the Wikivoyage page banner ({{pagebanner}}), fetched from Wikimedia Commons with its artist and
   license (shown on the photo as a credit link to the file page). Licenses vary per file (often CC BY-SA).
+- Mapbox GL JS (mapbox-gl, npm) and Mapbox map tiles: only with the user's own public token; Mapbox and
+  OpenStreetMap attribution is shown on each map. Stop positions come from Wikivoyage, not from Mapbox.
 - Open-Meteo (geocoding, forecast, archive): free non-commercial API; data CC BY 4.0. Geocoding uses GeoNames.
 - OSRM public demo server: OpenStreetMap data (ODbL); light use only.
 - ECB reference rates via Frankfurter: public.

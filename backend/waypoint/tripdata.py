@@ -185,6 +185,7 @@ def gather(trip_in: dict, today: date | None = None) -> dict:
         errors.append({"part": "places & guide", "error": "not_found", "source": "Wikivoyage",
                        "message": "the travel guide has no sightseeing listings for this destination; the itinerary will be empty"})
 
+    ban = attempt("destination photo", lambda: wikivoyage.banner(guide["title"])) if guide else None
     w = attempt("weather", lambda: weather.weather(dm["lat"], dm["lon"], start, end, today))
     if w:
         sources.append({"what": "weather", "source": w["source"], "url": w["url"], "retrieved_on": w["retrieved_on"]})
@@ -268,5 +269,5 @@ def gather(trip_in: dict, today: date | None = None) -> dict:
             "international": bool(o and o["match"].get("country_code") != cc),
             "places": places, "sections": guide["sections"] if guide else [],
             "guide_title": guide["title"] if guide else None,
-            "weather": w, "transport": transport, "perdiem": pdm, "events": evs, "fx": {k: v for k, v in rates.items() if v},
+            "weather": w, "banner": ban, "transport": transport, "perdiem": pdm, "events": evs, "fx": {k: v for k, v in rates.items() if v},
             "errors": errors, "sources": sources}

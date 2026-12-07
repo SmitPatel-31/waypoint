@@ -56,6 +56,8 @@ curl -s -X POST localhost:8000/api/trips -H 'Content-Type: application/json' -d 
 Then `POST /api/trips/{id}/edit` with `{"day":2,"request":"make day 2 more relaxed"}`, and
 `POST /api/trips/gate/{gate_id}/decide` with `{"decision":"approve","seen_sha256":"<sha256 shown>","by":"<name>"}`.
 The Next.js page (http://localhost:3000) uses these same endpoints: plan form, transport cards, itinerary with a source tag on every price and opening time, budget lines, a day map sketch, before-you-go, the edit box, and the gate panel that shows the diff and its SHA-256.
+Add `"engine":"rules"` to either request to use the free rules planner/editor instead of Claude (for testing the UI
+without API cost). Trips live in memory; `http://localhost:3000/?trip=<id>` reopens one until the backend restarts.
 
 ## Data sources (all keyless unless noted)
 | Need | Source | Notes |

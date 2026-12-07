@@ -220,3 +220,25 @@ def city_guide(name: str, alt_names=(), max_pages=10):
                                        "retrieved_on": p["retrieved_on"]} for p in pages],
             "listings": all_l, "sections": sections(main), "errors": errors,
             "license": "Wikivoyage, CC BY-SA 4.0"}
+
+
+def banner(title: str, width=2000):
+    """The page's {{pagebanner}} image (Wikimedia Commons) with author and licence, for the trip header."""
+    pg = page(title)
+    m = re.search(r"\{\{\s*pagebanner\s*\|\s*([^|}\n]+)", pg["wikitext"], re.I)
+    if not m:
+        raise ToolError("not_found", "the guide page has no banner image", "Wikivoyage")
+    fname = m.group(1).strip()
+    if not fname.lower().startswith(("file:", "image:")):
+        fname = "File:" + fname
+    f = fetch_json(API, {"action": "query", "titles": fname, "prop": "imageinfo", "iiprop": "url|extmetadata",
+                         "iiurlwidth": width, "format": "json", "formatversion": 2}, ttl_hours=24 * 30)
+    pages = (f.data.get("query") or {}).get("pages") or []
+    info = (pages[0].get("imageinfo") or [None])[0] if pages else None
+    if not info:
+        raise ToolError("not_found", f"no image info for {fname}", "Wikivoyage")
+    md = info.get("extmetadata") or {}
+    val = lambda k: clean(re.sub(r"<[^>]+>", "", (md.get(k) or {}).get("value", "")))[:120]
+    return {"url": info.get("thumburl") or info.get("url"), "page": info.get("descriptionurl"),
+            "artist": val("Artist") or "unknown author", "license": val("LicenseShortName") or "see file page",
+            "file": fname}

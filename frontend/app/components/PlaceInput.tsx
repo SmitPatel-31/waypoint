@@ -4,8 +4,13 @@ import { useEffect, useId, useRef, useState } from "react";
 
 type Suggestion = { value: string; label: string; country_code: string; population: number | null; airports: string[] };
 
+const flag = (cc: string) =>
+  cc && cc.length === 2 ? String.fromCodePoint(...[...cc.toUpperCase()].map((c) => 0x1f1a5 + c.charCodeAt(0))) : "📍";
+
 // Type-ahead for a city. Suggestions come from /api/suggest (Open-Meteo geocoding + nearest airports).
-export default function PlaceInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+export default function PlaceInput({ label, value, onChange, placeholder }: {
+  label: string; value: string; onChange: (v: string) => void; placeholder?: string;
+}) {
   const [items, setItems] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -21,7 +26,7 @@ export default function PlaceInput({ label, value, onChange }: { label: string; 
         .then((r) => r.json())
         .then((d) => { setItems(d.items ?? []); setActive(-1); setOpen(true); })
         .catch(() => {});
-    }, 250);
+    }, 220);
     return () => { clearTimeout(t); ctl.abort(); };
   }, [value]);
 
@@ -29,11 +34,12 @@ export default function PlaceInput({ label, value, onChange }: { label: string; 
   const shown = open && focused && value.trim().length >= 2 ? items : [];
 
   return (
-    <label className="grow place">{label}
-      <input required value={value} autoComplete="off" role="combobox" aria-expanded={shown.length > 0}
+    <label className="field place">
+      <span className="field-label">{label}</span>
+      <input required value={value} autoComplete="off" role="combobox" aria-expanded={shown.length > 0} placeholder={placeholder}
         aria-controls={id} aria-autocomplete="list"
         onChange={(e) => { typed.current = true; onChange(e.target.value); }}
-        onFocus={() => setFocused(true)}
+        onFocus={(e) => { setFocused(true); e.target.select(); }}
         onBlur={() => { setFocused(false); setTimeout(() => setOpen(false), 150); }}
         onKeyDown={(e) => {
           if (!shown.length) return;
@@ -47,8 +53,9 @@ export default function PlaceInput({ label, value, onChange }: { label: string; 
           {shown.map((s, i) => (
             <li key={s.value + i} role="option" aria-selected={i === active} className={i === active ? "active" : ""}
               onMouseDown={(e) => { e.preventDefault(); pick(s); }}>
-              <span>{s.label}</span>
-              <span className="muted small">{s.airports.length ? `✈ ${s.airports.join(" · ")}` : "no airport nearby"}</span>
+              <span className="ico">{flag(s.country_code)}</span>
+              <b>{s.label}</b>
+              <span className="muted xs">{s.airports.length ? `✈ ${s.airports.join(" · ")}` : "no airport nearby"}</span>
             </li>
           ))}
         </ul>

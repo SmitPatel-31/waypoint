@@ -1,11 +1,12 @@
 import type { Fact } from "../types";
 
+// Every price and opening time links to the dated record it came from.
 export default function SourceTag({ fact }: { fact?: Fact }) {
-  if (!fact) return <span className="tag bad">no source</span>;
+  if (!fact) return <span className="fact na">no source</span>;
   const label = `${fact.source} · ${fact.retrieved_on}`;
   return fact.url ? (
-    <a className="tag" href={fact.url} target="_blank" rel="noreferrer" title={label}>{label}</a>
+    <a className="fact src" href={fact.url} target="_blank" rel="noreferrer" title={label}>↗ {label}</a>
   ) : (
-    <span className="tag" title={label}>{label}</span>
+    <span className="fact src" title={label}>{label}</span>
   );
 }

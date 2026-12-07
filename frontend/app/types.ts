@@ -77,7 +77,9 @@ export type TripView = {
   plan: Plan; budget: Budget; issues: Issue[]; transport_options: TransportOption[];
   destination: Place; origin: Place | null; before_you_go: BeforeYouGo; sources: Source[]; errors: ErrorRec[];
   history: Decision[]; runs: Run[]; claude_available: boolean;
+  banner?: { url: string; page: string; artist: string; license: string; file: string } | null;
 };
+export type Health = { ok: boolean; claude: boolean; optional_keys: Record<string, boolean> };
 export type DayDiff = {
   added: string[]; removed: string[]; modified: string[];
   detail: Record<string, { before: Block | null; after: Block | null }>;

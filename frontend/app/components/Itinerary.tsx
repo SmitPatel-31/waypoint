@@ -7,25 +7,50 @@ export function BlockRow({ b, plan, mark, issues = [], n }: { b: Block; plan: Pl
   const price = plan.facts[b.cost_fact];
   const hours = plan.facts[b.hours_fact];
   const mine = issues.filter((i) => i.where === b.id);
+  const k = b.kind ?? "see";
+  const priced = isPrice(price) && price.status === "ok";
+  const hUnknown = isHours(hours) && hours.status === "unknown";
+  const quotes = [isHours(hours) && hours.raw ? `Listed hours: “${hours.raw}”` : null,
+    isPrice(price) && price.raw ? `Listed price: “${price.raw}”` : null,
+    isHours(hours) && hours.caveat ? `Note: ${hours.caveat}` : null,
+    isPrice(price) && price.basis ? `Price basis: ${price.basis}` : null].filter(Boolean) as string[];
   return (
-    <li className={`block ${mark ?? ""}`}>
-      <div className="time">{n != null && <span className="num-badge">{n}</span>}{b.start}–{b.end}<div className="muted small">{b.slot}</div></div>
-      <div className="what">
-        <strong>{b.url ? <a href={b.url} target="_blank" rel="noreferrer">{b.place}</a> : b.place}</strong>
-        <span className="muted"> {b.kind} · {b.area}</span>
-        {b.fixed && <span className="tag fixed">fixed</span>}
-        {mark && <span className={`tag ${mark}`}>{mark}</span>}
-        {b.summary && <div className="muted small">{b.summary}</div>}
+    <li className={`stop k-${k} ${mark ?? ""}`}>
+      <div className="when">{b.start}<span>{b.slot}</span></div>
+      <div className="rail"><span className="dot">{n ?? "•"}</span></div>
+      <div className="stop-card">
+        <div className="stop-top">
+          {b.url ? <a className="stop-name" href={b.url} target="_blank" rel="noreferrer">{b.place}</a> : <span className="stop-name">{b.place}</span>}
+          <span className={`kind k-${k}`}>{k}</span>
+          {k === "event" && <span className="ribbon">★ worth going</span>}
+          {b.fixed && <span className="pill dark" style={{ height: 22 }}>fixed</span>}
+          {mark && <span className={`mark ${mark}`}>{mark}</span>}
+        </div>
+        {b.summary && <p className="stop-sum">{b.summary}</p>}
         <div className="facts">
-          <span>{isPrice(price) && price.status === "ok" ? usd(price.amount) : <span className="warn">price unavailable</span>}</span>
-          <span className={isHours(hours) && hours.status === "unknown" ? "warn" : ""}>open {hoursText(isHours(hours) ? hours : undefined)}</span>
+          <span className={`fact ${priced ? "" : "na"}`}>{priced ? usd(price.amount) : "price unavailable"}</span>
+          <span className={`fact ${hUnknown ? "na" : ""}`}>{b.start}–{b.end} · open {hoursText(isHours(hours) ? hours : undefined)}</span>
+          {b.area && <span className="fact">{b.area}</span>}
           <SourceTag fact={price} />
         </div>
-        {isHours(hours) && hours.raw && <div className="muted small">Listed hours: “{hours.raw}”</div>}
-        {isPrice(price) && price.raw && <div className="muted small">Listed price: “{price.raw}”</div>}
-        {mine.map((i, k) => <div key={k} className={i.level === "error" ? "bad small" : "warn small"}>{i.code}: {i.detail}</div>)}
+        {quotes.length > 0 && (
+          <details className="evidence"><summary>Evidence from the source</summary>
+            {quotes.map((q, i) => <div key={i} className="q">{q}</div>)}
+          </details>
+        )}
+        {mine.map((i, j) => <div key={j} className={`issue ${i.level === "error" ? "bad" : "warn"}`}>{i.level === "error" ? "✕" : "!"} {i.code}: {i.detail}</div>)}
       </div>
     </li>
+  );
+}
+
+export function DayNav({ plan }: { plan: Plan }) {
+  return (
+    <nav className="daynav" aria-label="Days">
+      {plan.days.map((d) => (
+        <a key={d.day} href={`#day-${d.day}`}><b>Day {d.day}</b><span>{weekday(d.date)}{d.area ? ` · ${d.area.split(",")[0]}` : d.travel_note ? " · travel" : ""}</span></a>
+      ))}
+    </nav>
   );
 }
 
@@ -33,20 +58,29 @@ export default function Itinerary({ plan, issues }: { plan: Plan; issues: Issue[
   return (
     <div>
       {plan.days.map((d) => (
-        <section key={d.day} className="day">
-          <div className="dayhead">
-            <h3>Day {d.day} <span className="muted">{weekday(d.date)} · {d.area ?? "no area"}</span></h3>
-          </div>
-          <div className="dayflex">
-            {d.blocks.length === 0 ? (d.travel_note ? <p className="muted">✈ {d.travel_note}</p>
-              : <p className="warn">Nothing scheduled: no open, reachable listing fit this day.</p>) : (
-              <ul>{d.blocks.map((b, i) => <BlockRow key={b.id} b={b} plan={plan} issues={issues} n={i + 1} />)}</ul>
+        <section key={d.day} id={`day-${d.day}`} className="day">
+          <header className="day-head">
+            <div className="day-no">{d.day}</div>
+            <div className="day-title">
+              <h3>{weekday(d.date)}</h3>
+              <span className="muted small">{d.area ?? (d.travel_note ? "Travel day" : "No area")} · {d.blocks.length} stop{d.blocks.length === 1 ? "" : "s"}</span>
+            </div>
+          </header>
+          <div className="day-body" style={d.blocks.length < 2 ? { gridTemplateColumns: "1fr" } : undefined}>
+            {d.blocks.length === 0 ? (
+              <div className="empty-day">
+                <span className="e-ico">{d.travel_note ? "✈" : "☁"}</span>
+                <div>{d.travel_note ? <><b>{d.travel_note}</b><div className="muted small">No stops planned while you travel.</div></>
+                  : <><b>Nothing scheduled</b><div className="muted small">No open, reachable listing fit this day.</div></>}</div>
+              </div>
+            ) : (
+              <ul className="timeline">{d.blocks.map((b, i) => <BlockRow key={b.id} b={b} plan={plan} issues={issues} n={i + 1} />)}</ul>
             )}
             <DayMap blocks={d.blocks} />
           </div>
         </section>
       ))}
-      <ul className="notes muted small">{plan.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
+      <ul className="notes">{plan.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
     </div>
   );
 }

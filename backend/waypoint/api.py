@@ -148,11 +148,13 @@ class LiveTripIn(BaseModel):
     transport_mode: str = "auto"
     mpg: float = 30
     gas_usd_per_gal: float = 3.50
+    engine: str | None = None  # "rules" forces the free rules planner (testing); default: Claude when configured
 
 
 class LiveEditIn(BaseModel):
     day: int
     request: str
+    engine: str | None = None  # "rules" forces the free rules editor (testing); default: Claude when configured
 
 
 @app.get("/api/suggest")
@@ -171,7 +173,11 @@ def live_suggest(q: str = ""):
 @app.post("/api/trips")
 def live_create(t: LiveTripIn):
     try:
-        return _trips.create(t.model_dump())
+        d = t.model_dump()
+        eng = d.pop("engine", None)
+        if eng not in (None, "rules", "claude"):
+            raise ValueError("engine must be 'rules' or 'claude'")
+        return _trips.create(d, engine=eng)
     except ValueError as e:
         raise HTTPException(422, str(e))
     except _ToolError as e:
@@ -189,7 +195,9 @@ def live_get(tid: str):
 def live_edit(tid: str, e: LiveEditIn):
     if tid not in _trips.TRIPS:
         raise HTTPException(404, "unknown trip")
-    return _trips.propose_edit(tid, e.day, e.request)
+    if e.engine not in (None, "rules", "claude"):
+        raise HTTPException(422, "engine must be 'rules' or 'claude'")
+    return _trips.propose_edit(tid, e.day, e.request, engine=e.engine)
 
 
 @app.post("/api/trips/gate/{gid}/decide")

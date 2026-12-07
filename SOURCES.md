@@ -12,6 +12,8 @@ What I used, what I wrote, what Claude contributed (with dates), third-party lic
 ## Third-party data and licenses (recorded 2026-12-07)
 - Wikivoyage content (place names, listing text, hours, prices, guide passages): CC BY-SA 4.0. Attribution
   is shown on every fact (page + revision link). Any redistributed excerpt keeps that license.
+- Destination photo: the Wikivoyage page banner ({{pagebanner}}), fetched from Wikimedia Commons with its artist and
+  license (shown on the photo as a credit link to the file page). Licenses vary per file (often CC BY-SA).
 - Open-Meteo (geocoding, forecast, archive): free non-commercial API; data CC BY 4.0. Geocoding uses GeoNames.
 - OSRM public demo server: OpenStreetMap data (ODbL); light use only.
 - ECB reference rates via Frankfurter: public.

@@ -53,3 +53,31 @@ tr.total td { font-weight: 600; border-top: 2px solid var(--ink); }
 .diffday.changed { border-color: var(--warn); }
 .notice { background: #fff; border-left: 3px solid var(--accent); padding: 8px 12px; }
 .history li { font-size: 13px; padding: 4px 0; border-top: 1px solid var(--line); }
+
+/* live UI additions */
+a { color: var(--accent); }
+a.tag { color: var(--muted); }
+button.primary { background: var(--accent); color: #fff; }
+button:not(.primary) { background: #fff; color: var(--accent); }
+.form .row { margin-bottom: 10px; }
+.interests { align-items: center; }
+.chip { flex-direction: row; align-items: center; gap: 4px; border: 1px solid var(--line); padding: 4px 8px; color: var(--ink); font-size: 13px; cursor: pointer; }
+.chip.on { border-color: var(--accent); background: #eef3f8; }
+.chip input { margin: 0; }
+.summary { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+.summary .tag { margin-left: 0; }
+.dayflex { display: flex; flex-direction: column; gap: 8px; }
+.daymap { margin: 4px 0 0; width: 100%; }
+.daymap svg { width: 100%; max-width: 360px; height: auto; background: #fafaf7; border: 1px solid var(--line); }
+.daymap polyline { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.daymap circle { fill: var(--accent); }
+.daymap text { fill: #fff; font-size: 10px; font-weight: 600; }
+.num-badge { display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; background: var(--accent); color: #fff; font-size: 11px; margin-right: 6px; }
+.time { width: 130px; }
+.list { padding-left: 0; }
+.list li { padding: 4px 0; border-top: 1px solid var(--line); }
+details { border-top: 1px solid var(--line); padding: 6px 0; }
+summary { cursor: pointer; }
+table.wx td { font-size: 13px; }
+.notes li { padding: 2px 0; }
+@media (max-width: 860px) { .dayflex { flex-direction: column; } .options { grid-template-columns: 1fr; } }

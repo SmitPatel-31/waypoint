@@ -55,7 +55,7 @@ curl -s -X POST localhost:8000/api/trips -H 'Content-Type: application/json' -d 
 ```
 Then `POST /api/trips/{id}/edit` with `{"day":2,"request":"make day 2 more relaxed"}`, and
 `POST /api/trips/gate/{gate_id}/decide` with `{"decision":"approve","seen_sha256":"<sha256 shown>","by":"<name>"}`.
-The Next.js page still calls the synthetic demo endpoints (`/api/plan`). Pointing it at `/api/trips` is the next step.
+The Next.js page (http://localhost:3000) uses these same endpoints: plan form, transport cards, itinerary with a source tag on every price and opening time, budget lines, a day map sketch, before-you-go, the edit box, and the gate panel that shows the diff and its SHA-256.
 
 ## Data sources (all keyless unless noted)
 | Need | Source | Notes |
@@ -71,13 +71,17 @@ The Next.js page still calls the synthetic demo endpoints (`/api/plan`). Pointin
 | Planner/editor | Claude `claude-opus-5-5` (needs credentials) | Otherwise the rules planner; "relaxed" edits only |
 
 ## What ran (2026-12-07, in Smit's session, run by Claude)
-- `python -m unittest discover -s tests` in `backend/`: 45 tests OK (27 contract + 18 backend). The Claude
+- `python -m unittest discover -s tests` in `backend/`: 51 tests OK (27 contract + 24 backend). The Claude
   loop tests use a scripted fake client, so they check our loop, policy and budget, not real model behavior.
 - Live `gather` + rules planner, returning plans with sourced places: Boston→Los Angeles, Boston→New York City,
   Boston→Kyoto, Chicago→Austin, Seattle→Portland (Oregon), Boston→Portland (Maine), Boston→Paris,
   Boston→Springfield (Illinois).
 - Live HTTP: `/api/trips` create → edit → gate approve (version 1→2). An unsupported edit without Claude is
   refused with a message. An unknown city returns 404.
+- In the browser (Next.js on :3000): Boston→Los Angeles and Boston→Kyoto planned; Kyoto "make day 2 more
+  relaxed" → diff showed only day 2 changed (2 stops removed, 1 added, budget $198.95 → $192.71) → approved
+  under the name "Claude (UI test, not a human approval)" → trip v1 → v2, decision listed with its hash.
+  `npx tsc --noEmit` and `eslint app` clean.
 - Failures seen and handled: Overpass places API overloaded (not used); Wikimedia HTTP 429 (Retry-After
   honored; a failed district page is recorded and the plan continues); OSRM has no route Boston→Kyoto
   (recorded; flight only).
@@ -88,7 +92,7 @@ The Next.js page still calls the synthetic demo endpoints (`/api/plan`). Pointin
 - No fares (no keyless source). No events without a Ticketmaster key. Train/bus has no data.
 - Travel time between stops is an estimate, not routed. Many Wikivoyage listings lack hours or prices;
   they show as unknown or unavailable.
-- State is in memory; Postgres, MCP servers, AWS and CI are not built. The frontend is not wired to live trips.
+- State is in memory; Postgres, MCP servers, AWS and CI are not built.
 
 ## Where the agentic parts live (fill in with file:line once built)
 | Part | Where | Status |
@@ -97,7 +101,7 @@ The Next.js page still calls the synthetic demo endpoints (`/api/plan`). Pointin
 | Tools + permission policy enforced in code | `policy.py` (deny by default, read + propose only), checked on every tool call in `claude_agent.py`; network allow-list in `net.py` | built; MCP not yet |
 | Memory / state | in-memory plans + versions in `api.py`; decision log `backend/var/decisions.jsonl` | partial; Postgres not yet |
 | Stop condition (not "the model said done") | `claude_agent.py`: only an accepted `submit_*` (zero checker errors) is `done`; budget, refusal or truncation stop otherwise | built |
-| Human gate bound to what the approver saw | `gate.py` (SHA-256 of diff + plan), `POST /api/gate/{id}/decide`, gate panel in `frontend/app/planner.tsx` | built |
+| Human gate bound to what the approver saw | `gate.py` (SHA-256 of diff + plan), `POST /api/trips/gate/{id}/decide` (`trips.py` `decide_gate`), gate panel in `frontend/app/components/GatePanel.tsx` | built |
 
 ## Packet
 The ten documents are in `packet/`. Also: STRANGER-RUN.md, SOURCES.md, FRICTIONAL.md, DEMO.md, ROADMAP.md.

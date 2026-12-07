@@ -1,24 +1,28 @@
-export type Fact = {
-  kind: "price" | "hours";
-  amount?: number | null;
-  currency?: string;
-  status?: string;
-  open?: string;
-  close?: string;
-  source: string;
-  retrieved_on: string;
+// Shapes returned by the backend's /api/trips endpoints (backend/waypoint/trips.py).
+
+export type PriceFact = {
+  kind: "price"; amount: number | null; currency: string; status: "ok" | "unavailable";
+  basis?: string; source: string; url?: string | null; retrieved_on: string; raw?: string | null;
+  assumption?: boolean; estimate?: boolean;
 };
+export type HoursFact = {
+  kind: "hours"; date?: string; status?: "open" | "closed" | "unknown"; open?: string | null; close?: string | null;
+  windows?: string[][] | null; caveat?: string | null; reason?: string | null; raw?: string | null;
+  source: string; url?: string | null; retrieved_on: string;
+};
+export type Fact = PriceFact | HoursFact;
+
 export type Block = {
-  id: string; slot: string; start: string; end: string; place: string; area: string;
-  cost_fact: string | null; hours_fact: string | null; fixed: boolean;
+  id: string; slot: string; start: string; end: string; place: string; area: string | null;
+  place_id: string; kind: string | null; lat: number | null; lon: number | null; url?: string | null;
+  summary?: string; cost_fact: string; hours_fact: string; fixed: boolean;
 };
-export type Day = { day: number; date: string; blocks: Block[] };
+export type Day = { day: number; date: string; area: string | null; blocks: Block[] };
 export type Plan = {
-  trip_id: string; currency: string;
-  transport: { mode: string; cost_fact: string };
-  lodging: { nights: number; nightly_fact: string };
-  days: Day[];
-  facts: Record<string, Fact>;
+  trip_id: string; currency: string; engine: string; origin: string; destination: string;
+  transport: { mode: string; cost_fact: string; round_trip: boolean };
+  lodging: { nights: number; nightly_fact: string; name: string | null; place_id: string | null; rooms: number };
+  days: Day[]; facts: Record<string, Fact>; notes: string[];
 };
 export type Issue = { code: string; level: "error" | "warning"; where: string | number | null; detail?: string };
 export type BudgetLine = { label: string; fact: string; amount: number | null; status: string; unit?: string | null };
@@ -27,27 +31,50 @@ export type Budget = {
   unpriced: string[]; budget: number; remaining: number; scope: string;
 };
 export type TransportOption = {
-  mode: string; door_to_door_hours: number; tradeoff: string;
-  price: { amount: number | null; currency: string; status: string; source: string; retrieved_on: string };
+  mode: string; door_to_door_h: number | null; distance_km?: number; drive_days_each_way?: number;
+  time_basis?: string; sensible?: boolean; note?: string; source?: string; url?: string; retrieved_on?: string;
+  price: { status: string; usd?: number; basis?: string; reason?: string; assumption?: boolean };
 };
+export type WeatherDay = { date: string; observed_date: string | null; tmax_c: number | null; tmin_c: number | null;
+  precip_mm: number | null; precip_prob_pct: number | null };
+export type Passage = { heading: string; text: string; page: string; revid: number; url: string; retrieved_on: string; score: number };
+export type BeforeYouGo = {
+  weather: { kind: string; source: string; url: string; retrieved_on: string; days: WeatherDay[] } | null;
+  packing: { item: string; why: string }[];
+  advance_bookings: { day: number; place: string; quote: string; source: string; url: string }[];
+  local_transport: Passage[]; stay_safe: Passage[];
+  events: { name: string; date: string; time?: string; venue?: string; price_min?: number; currency?: string; url?: string }[];
+  events_status: string; documents: string[];
+};
+export type Source = { what: string; source: string; url: string; retrieved_on: string };
+export type ErrorRec = { part: string; error: string; message: string; source?: string | null };
 export type Decision = {
   gate_id: string; status: string; by: string; at: string; sha256: string; seen_sha256: string;
   day: number; request: string; detail?: string;
 };
-export type PlanView = {
-  plan_id: string; version: number; plan: Plan; budget: Budget; issues: Issue[];
-  transport_options: TransportOption[]; history: Decision[]; mode: string;
-  trip: { origin: string; destination: string; start_date: string; end_date: string; travelers: number };
+export type TraceStep = { step: number; tool?: string; status: string; errors?: Issue[] };
+export type Run = { kind: string; engine: string; status: string | null; trace?: TraceStep[]; error?: string;
+  fallback?: string; day?: number; request?: string; usage?: { input_tokens: number; output_tokens: number; calls: number } | null };
+export type Place = { name: string; admin1?: string; country?: string; country_code?: string; lat: number; lon: number; timezone?: string };
+
+export type TripInput = {
+  origin: string; destination: string; start_date: string; end_date: string; travelers: number; budget: number;
+  pace: "relaxed" | "moderate" | "packed"; interests: string[]; transport_mode: "auto" | "flight" | "drive";
+  mpg: number; gas_usd_per_gal: number;
+};
+export type TripView = {
+  trip_id: string; version: number; trip: TripInput & { budget: { amount: number; scope: string } };
+  plan: Plan; budget: Budget; issues: Issue[]; transport_options: TransportOption[];
+  destination: Place; origin: Place | null; before_you_go: BeforeYouGo; sources: Source[]; errors: ErrorRec[];
+  history: Decision[]; runs: Run[]; claude_available: boolean;
 };
 export type DayDiff = {
   added: string[]; removed: string[]; modified: string[];
   detail: Record<string, { before: Block | null; after: Block | null }>;
 };
 export type Proposal = {
-  status: string; engine: string; steps: number;
-  trace: { step: number; status: string; action: { action: string; tool?: string } }[];
-  gate_id: string; sha256: string;
-  diff: { changed_days: number[]; days: Record<string, DayDiff>; shared: string[] };
-  proposed_plan: Plan; checks: Issue[]; budget_before: Budget; budget_after: Budget;
-  message?: string;
+  status: string; engine?: string; message?: string; trace?: TraceStep[];
+  gate_id?: string; sha256?: string;
+  diff?: { changed_days: number[]; days: Record<string, DayDiff>; shared: string[] };
+  proposed_plan?: Plan; checks?: Issue[]; budget_before?: Budget; budget_after?: Budget;
 };

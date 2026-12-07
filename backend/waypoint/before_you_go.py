@@ -4,7 +4,9 @@ import re
 
 from .guide_search import search
 
-BOOK = re.compile(r"reserv|book (ahead|in advance)|advance|tickets? (required|sell out)|timed entry|sell out", re.I)
+BOOK = re.compile(r"reservations? (?:are |is )?(?:required|recommended|essential|needed|advised)|(?:must|should|need to) (?:be )?(?:reserved|booked)|"
+                  r"book (?:ahead|in advance|early)|(?:booking|reservation|tickets?) in advance|advance (?:booking|reservation|tickets?)|"
+                  r"tickets? (?:are )?(?:required|sell out)|timed[- ]entry|sells? out", re.I)
 
 
 def packing(weather):

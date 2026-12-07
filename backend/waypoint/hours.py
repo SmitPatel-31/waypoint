@@ -20,6 +20,21 @@ RANGE = re.compile(TIME + DASH + TIME, re.I)
 DAYTOK = r"(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun|mo|tu|we|th|fr|sa|su|m|w|f)[a-z]*\.?"
 DAYRANGE = re.compile(rf"\b({DAYTOK}){DASH}({DAYTOK})\b", re.I)
 DAYONE = re.compile(rf"\b({DAYTOK})\b", re.I)
+MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+MON = r"(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?"
+MONTH_RANGE = re.compile(MON + DASH + MON, re.I)
+
+
+def _month_ok(seg, on):
+    """None if the segment names no month range; else whether `on` falls inside it."""
+    m = MONTH_RANGE.search(seg)
+    if not m:
+        return None
+    a, b = MONTHS.index(m.group(1).lower()[:3]), MONTHS.index(m.group(2).lower()[:3])
+    mo = on.month - 1
+    return (a <= mo <= b) if a <= b else (mo >= a or mo <= b)
+
+
 VAGUE = re.compile(r"vary|varies|seasonal|check|call|appointment|by reservation only|may[–-]|summer|winter|except", re.I)
 
 
@@ -85,8 +100,13 @@ def parse_for_date(text, on: date):
     want = DAYS[on.weekday()]
     segments = [s for s in re.split(r"[;,]|\band\b(?=\s*(?:" + DAYTOK + r"))", t) if s.strip()]
     hits, any_day_words, carried = [], False, None
+    seasonal = any(_month_ok(seg, on) is not None for seg in segments)
     for seg in reversed(segments):  # "Mon, Wed 10-5" -> days in earlier segment share the later range
-        r = RANGE.search(seg)
+        mok = _month_ok(seg, on)
+        if mok is False:
+            carried = None
+            continue
+        r = RANGE.search(MONTH_RANGE.sub(" ", seg))
         days = _days_in(seg)
         if days:
             any_day_words = True
@@ -120,6 +140,8 @@ def parse_for_date(text, on: date):
     windows = sorted({(h[0], h[1]) for h in specific})
     out = {"status": "open", "open": _fmt(windows[0][0]), "close": _fmt(max(w[1] for w in windows)),
            "windows": [[_fmt(a), _fmt(b)] for a, b in windows]}
-    if VAGUE.search(t):
+    if seasonal:
+        out["caveat"] = "seasonal hours: this is the listed season for the date"
+    elif VAGUE.search(t):
         out["caveat"] = "hours text has conditions; check before going"
     return out

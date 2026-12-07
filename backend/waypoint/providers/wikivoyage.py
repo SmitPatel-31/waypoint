@@ -2,6 +2,7 @@
 free-text hours and prices, plus guide sections for retrieval. Each item records the page,
 its revision id, and the retrieval date. Keyless; MediaWiki API with a User-Agent.
 """
+import html
 import re
 
 from ..net import ToolError, fetch_json
@@ -92,7 +93,7 @@ def clean(s: str) -> str:
     s = re.sub(r"\[https?://\S+\]", "", s)
     s = re.sub(r"'{2,}", "", s)
     s = re.sub(r"<[^>]+>", "", s)
-    return re.sub(r"\s+", " ", s).strip()
+    return re.sub(r"\s+", " ", html.unescape(s)).strip()
 
 
 def _num(v):
@@ -145,8 +146,15 @@ def district_titles(pg):
             seen.append(t)
     sec = re.search(r"^==\s*(?:Districts|Boroughs|Regions|Neighbou?rhoods|Wards|Areas)\s*==\s*$(.*?)(?=^==[^=])", text, re.M | re.S)
     if sec:
-        for m in re.finditer(r"\[\[([^\]|#:]+)(?:\|[^\]]*)?\]\]", sec.group(1)):
-            t = m.group(1).strip()
+        body = sec.group(1)
+        # Prefer the regionlist's own entries; prose in the section links to unrelated pages
+        # (Kyoto's links "UNESCO World Heritage List").
+        named = re.findall(r"region\d+name\s*=\s*\[\[([^\]|#:]+)", body)
+        links = named or [m.group(1) for m in re.finditer(r"\[\[([^\]|#:]+)(?:\|[^\]]*)?\]\]", body)]
+        for t in links:
+            t = t.strip()
+            if t.lower().startswith("list of") or " list" in t.lower():
+                continue
             if t not in seen and t != pg["title"]:
                 seen.append(t)
     return seen

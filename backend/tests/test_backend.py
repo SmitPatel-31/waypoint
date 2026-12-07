@@ -32,6 +32,11 @@ class Hours(unittest.TestCase):
     def test_past_midnight_is_capped(self):
         self.assertEqual(parse_for_date("Daily 10AM-midnight", MON)["close"], "23:59")
 
+    def test_seasonal_hours_pick_the_season(self):
+        t = "Mar-Nov: daily 08:00-17:00; Dec-Feb: 08:30-16:30"
+        self.assertEqual(parse_for_date(t, date(2027, 1, 7))["windows"], [["08:30", "16:30"]])
+        self.assertEqual(parse_for_date(t, date(2027, 6, 7))["windows"], [["08:00", "17:00"]])
+
     def test_vague_is_unknown_not_guessed(self):
         for s in ["", "Opens daily at 10AM; closing times vary by season", "Check schedule for tours"]:
             self.assertEqual(parse_for_date(s, MON)["status"], "unknown", s)
@@ -43,6 +48,14 @@ class Prices(unittest.TestCase):
         self.assertEqual(parse_price("¥1,300 for adults")["currency"], "JPY")
         self.assertEqual(parse_price("1,200 yen")["amount"], 1200.0)
         self.assertEqual(parse_price("Free")["amount"], 0.0)
+
+    def test_per_item_price_is_not_a_visit_price(self):
+        self.assertIsNone(parse_price("¥100 per dish"))
+        self.assertIsNone(parse_price("$3 each"))
+        self.assertEqual(parse_price("$12 per person")["amount"], 12.0)
+
+    def test_conditional_free_is_not_guessed(self):
+        self.assertIsNone(parse_price("Grounds are free, except during cherry blossom season when there is a fee of ¥500"))
 
     def test_nothing_stated_is_none(self):
         for s in ["", "varies", "donation appreciated"]:
@@ -80,6 +93,21 @@ class WikivoyageParse(unittest.TestCase):
         self.assertEqual(ls[0]["kind"], "see")
         self.assertEqual(ls[0]["content"], "A museum with great views and of trails.")
         self.assertEqual(ls[1]["price_raw"], "Mains $9-14")
+
+    def test_district_section_prefers_regionlist(self):
+        from waypoint.providers.wikivoyage import district_titles
+        wt = ("==Districts==\nSee the [[UNESCO World Heritage List]].\n{{Regionlist\n|region1name=[[Kyoto/North|North]]\n"
+              "|region2name=[[Arashiyama]]\n}}\n==Understand==\n")
+        self.assertEqual(district_titles({"title": "Kyoto", "wikitext": wt}), ["Kyoto/North", "Arashiyama"])
+
+    def test_booking_regex_ignores_advance_warning(self):
+        from waypoint.before_you_go import BOOK
+        self.assertIsNone(BOOK.search("floors squeak to give advance warning of intruders"))
+        self.assertIsNotNone(BOOK.search("Reservations are required for the garden tour"))
+
+    def test_html_entities_decoded(self):
+        from waypoint.providers.wikivoyage import clean
+        self.assertEqual(clean("Daily 09:00&ndash;17:00"), "Daily 09:00–17:00")
 
 
 def synthetic_data():

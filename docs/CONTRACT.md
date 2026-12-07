@@ -70,6 +70,8 @@ The implementation does not start until this table is filled in.
 | `undated_source` | error | a fact has no `source` or no `retrieved_on` |
 | `closed_at_time` | error | a block's start or end falls outside its hours fact |
 | `overlap` | error | two blocks on the same day overlap in time |
+| `hours_unknown` | warning | the source gives no readable hours for that date; the block is allowed but flagged (added 2026-12-07, live data) |
+| `travel_too_long` | error | estimated travel between consecutive stops (25 km/h + 10 min, an estimate) exceeds the gap (added 2026-12-07) |
 | `bad_time` | error | a block's start is not before its end (added during implementation, 2026-12-07) |
 | `currency_mismatch` | error | a price is not in the plan's currency |
 | `immutable_day_changed` | error | an edit changed a day other than `target_day` (`where` = that day) |
@@ -91,8 +93,21 @@ The implementation does not start until this table is filled in.
 
 - Allowed (read only): `search_flights`, `route_drive`, `search_places`, `place_hours`,
   `weather_forecast`, `search_events`, `search_guides`.
+- Propose-only (added 2026-12-07): `submit_plan`, `submit_day`. They hand a draft to the plain-code checks
+  and the gate. They write nothing.
 - Anything else raises `PermissionDenied`, including `book_*`, `pay_*` and `send_*`, even if the model
   asks for it.
+
+## Live data (added 2026-12-07)
+
+- Hours facts are per date, with `status` `open` / `closed` / `unknown` and `windows`. A block must fit
+  inside one window.
+- A price that the source does not state, or states in a form the parser does not understand, has
+  `status: unavailable` and `amount: null`. It is never estimated.
+- Explicit estimates are labeled. Driving cost is fuel only, from the traveler's stated mpg and gas
+  price. US lodging falls back to the GSA per diem ceiling. Both carry `assumption`/`estimate` and a
+  `basis` sentence.
+- A provider failure is recorded in `errors`, and the plan continues without that piece.
 
 ## Gate
 

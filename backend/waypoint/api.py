@@ -53,7 +53,12 @@ def _view(pid):
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "offline": tools.offline()}
+    import os
+    from .config import claude_available, load_env
+    load_env()
+    return {"ok": True, "claude": claude_available(),
+            "optional_keys": {k: bool(os.environ.get(k)) for k in ("TICKETMASTER_API_KEY", "GSA_API_KEY")},
+            "demo_fixture_mode": "POST /api/plan (synthetic Boston-LA)", "live_mode": "POST /api/trips"}
 
 
 @app.post("/api/plan")

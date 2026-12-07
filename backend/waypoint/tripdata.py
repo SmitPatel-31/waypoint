@@ -93,7 +93,8 @@ def gather(trip_in: dict, today: date | None = None) -> dict:
     local_ccy = COUNTRY_CURRENCY.get(cc) or ("EUR" if cc in EURO else None)
 
     typed = trip["destination"].split(",")[0].strip()
-    guide = attempt("places & guide", lambda: wikivoyage.city_guide(typed, alt_names=[dm["name"]] if dm["name"] != typed else []))
+    qualified = [f"{dm['name']} ({q})" for q in (dm.get("admin1"), dm.get("country")) if q and q != dm["name"]]
+    guide = attempt("places & guide", lambda: wikivoyage.city_guide(typed, alt_names=qualified + [dm["name"]]))
     if guide:
         errors.extend({"part": "guide district page", **e} for e in guide["errors"])
         for p in guide["pages"]:

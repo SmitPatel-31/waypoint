@@ -1,0 +1,231 @@
+"""Backend tests that run with no network: parsers, planner, network guard, Claude agent loop.
+
+The Claude tests use a SCRIPTED FAKE client (no model is called). They test our loop, policy,
+budget and stop condition; they say nothing about how a real Claude run behaves.
+"""
+import os
+import unittest
+from datetime import date
+from types import SimpleNamespace as NS
+
+os.environ["WAYPOINT_NET"] = "0"
+
+from waypoint.hours import parse_for_date
+from waypoint.money import parse_price
+
+MON, SAT = date(2027, 3, 8), date(2027, 3, 13)
+
+
+class Hours(unittest.TestCase):
+    def test_day_range(self):
+        self.assertEqual(parse_for_date("Wed-Sun 10AM-5PM", SAT)["windows"], [["10:00", "17:00"]])
+        self.assertEqual(parse_for_date("Wed-Sun 10AM-5PM", MON)["status"], "closed")
+
+    def test_split_lunch_dinner(self):
+        h = parse_for_date("Lunch: Mon-Fri noon-2:30PM; dinner: Mon-Sat 5:30PM-10PM", MON)
+        self.assertEqual(h["windows"], [["12:00", "14:30"], ["17:30", "22:00"]])
+
+    def test_bare_hours_and_osm(self):
+        self.assertEqual(parse_for_date("9-5", MON)["windows"], [["09:00", "17:00"]])
+        self.assertEqual(parse_for_date("Mo-Fr 09:00-17:00; Sa 10:00-14:00", SAT)["windows"], [["10:00", "14:00"]])
+
+    def test_past_midnight_is_capped(self):
+        self.assertEqual(parse_for_date("Daily 10AM-midnight", MON)["close"], "23:59")
+
+    def test_vague_is_unknown_not_guessed(self):
+        for s in ["", "Opens daily at 10AM; closing times vary by season", "Check schedule for tours"]:
+            self.assertEqual(parse_for_date(s, MON)["status"], "unknown", s)
+
+
+class Prices(unittest.TestCase):
+    def test_first_price_and_currency(self):
+        self.assertEqual(parse_price("Tours $19 adults, $15 seniors")["amount"], 19.0)
+        self.assertEqual(parse_price("¥1,300 for adults")["currency"], "JPY")
+        self.assertEqual(parse_price("1,200 yen")["amount"], 1200.0)
+        self.assertEqual(parse_price("Free")["amount"], 0.0)
+
+    def test_nothing_stated_is_none(self):
+        for s in ["", "varies", "donation appreciated"]:
+            self.assertIsNone(parse_price(s, "USD"), s)
+
+
+class NetGuard(unittest.TestCase):
+    def test_network_off_raises_named_error(self):
+        from waypoint.net import ToolError, fetch_json
+        with self.assertRaises(ToolError) as cm:
+            fetch_json("https://api.open-meteo.com/v1/forecast", {"latitude": 1, "longitude": 2, "x": "never-cached"})
+        self.assertEqual(cm.exception.kind, "offline")
+
+    def test_host_not_allowlisted(self):
+        from waypoint.net import ToolError, fetch_json
+        with self.assertRaises(ToolError) as cm:
+            fetch_json("https://evil.example.com/steal")
+        self.assertEqual(cm.exception.kind, "not_allowed")
+
+
+class WikivoyageParse(unittest.TestCase):
+    TEXT = """==See==
+{{see
+| name=Hilltop Museum | lat=34.1 | long=-118.3 | hours=Tue-Sun 10AM-5PM | price=$12 adults
+| content=A museum with [[Some Link|great views]] and {{km|2}} of trails.
+}}
+==Eat==
+* {{eat | name=Taco Spot | lat=34.11 | long=-118.31 | hours=Daily 11AM-10PM | price=Mains $9-14 | content=Tacos.}}
+"""
+
+    def test_listing_fields(self):
+        from waypoint.providers.wikivoyage import listings
+        ls = listings({"title": "Testville", "revid": 1, "wikitext": self.TEXT, "url": "u", "retrieved_on": "2026-12-07"})
+        self.assertEqual([l["name"] for l in ls], ["Hilltop Museum", "Taco Spot"])
+        self.assertEqual(ls[0]["kind"], "see")
+        self.assertEqual(ls[0]["content"], "A museum with great views and of trails.")
+        self.assertEqual(ls[1]["price_raw"], "Mains $9-14")
+
+
+def synthetic_data():
+    """A tiny SYNTHETIC trip record in the shape tripdata.gather() returns."""
+    from waypoint.tripdata import normalize_trip
+
+    def place(pid, kind, name, area, lat, lon, hours, usd, relaxed=False, tags=("museums",)):
+        days = {f"2027-03-{d:02d}": parse_for_date(hours, date(2027, 3, d)) for d in (8, 9)}
+        return {"id": pid, "kind": kind, "name": name, "area": area, "lat": lat, "lon": lon, "hours_raw": hours,
+                "price_raw": f"${usd}" if usd is not None else "", "content": name, "address": "", "url": None,
+                "page": f"Testville/{area}", "revid": 7, "page_url": "https://example/rev7", "retrieved_on": "2026-12-07",
+                "tags": list(tags), "relaxed": relaxed, "hours": days,
+                "price": {"usd": float(usd), "original": {"amount": float(usd), "currency": "USD",
+                                                          "basis": f"first price in listing text: ${usd}"}, "fx": None}
+                if usd is not None else None}
+    trip = normalize_trip({"origin": "A", "destination": "Testville", "start_date": "2027-03-08",
+                           "end_date": "2027-03-09", "travelers": 2, "budget": 1000, "pace": "relaxed"})
+    places = [
+        place("p-m1", "see", "Museum One", "North", 34.10, -118.30, "Daily 9AM-6PM", 10),
+        place("p-m2", "see", "Museum Two", "North", 34.101, -118.301, "Daily 9AM-6PM", None),
+        place("p-pk", "see", "Quiet Garden", "North", 34.102, -118.302, "Daily 6AM-8PM", 0, relaxed=True, tags=("outdoors",)),
+        place("p-e1", "eat", "Lunch Place", "North", 34.1005, -118.3005, "Daily 11AM-10PM", 15, tags=("food",)),
+        place("p-e2", "eat", "Dinner Place", "North", 34.1006, -118.3006, "Daily 5PM-11PM", 30, tags=("food",)),
+        place("p-h", "sleep", "Hotel", "North", 34.1, -118.3, "", 120, tags=()),
+    ]
+    return {"trip": trip, "places": places, "sections": [{"heading": "Get around", "text": "Take the metro bus.",
+                                                          "page": "Testville", "revid": 7, "url": "u", "retrieved_on": "2026-12-07"}],
+            "transport": [{"mode": "drive", "door_to_door_h": 3, "price": {"status": "ok", "usd": 80.0, "assumption": True,
+                                                                          "basis": "fuel"}, "source": "OSRM", "retrieved_on": "2026-12-07"}],
+            "weather": None, "perdiem": None, "errors": [], "sources": []}
+
+
+class Planner(unittest.TestCase):
+    def test_rules_plan_is_grounded_and_valid(self):
+        from waypoint.planner import build_plan, rules_selection
+        from waypoint.validator import validate
+        data = synthetic_data()
+        plan = build_plan(data, rules_selection(data), "rules")
+        errors = [i for i in validate(plan, data["trip"]) if i["level"] == "error"]
+        self.assertEqual(errors, [])
+        for d in plan["days"]:
+            for b in d["blocks"]:
+                self.assertIn(b["cost_fact"], plan["facts"])
+                self.assertTrue(plan["facts"][b["cost_fact"]]["retrieved_on"])
+
+    def test_price_is_per_party_and_missing_stays_missing(self):
+        from waypoint.planner import price_fact
+        data = synthetic_data()
+        by = {p["id"]: p for p in data["places"]}
+        self.assertEqual(price_fact(by["p-m1"], 2)["amount"], 20.0)
+        self.assertEqual(price_fact(by["p-m2"], 2)["status"], "unavailable")
+        self.assertIsNone(price_fact(by["p-m2"], 2)["amount"])
+
+    def test_rules_relax_only_touches_that_day(self):
+        from waypoint.edit import check_edit
+        from waypoint.planner import build_plan, rules_relax, rules_selection
+        data = synthetic_data()
+        plan = build_plan(data, rules_selection(data), "rules")
+        new = rules_relax(data, plan, 1)
+        self.assertEqual([i for i in check_edit(plan, new, 1, data["trip"]) if i["level"] == "error"], [])
+        self.assertEqual(plan["days"][1], new["days"][1])
+
+
+# ---------- Claude agent with a scripted fake client ----------
+
+def tool_use(i, name, inp):
+    return NS(type="tool_use", id=f"tu{i}", name=name, input=inp)
+
+
+def resp(*blocks, stop="tool_use"):
+    return NS(content=list(blocks), stop_reason=stop, usage=NS(input_tokens=100, output_tokens=20))
+
+
+class FakeClient:
+    def __init__(self, script):
+        self.script, self.calls = list(script), []
+        self.beta = NS(messages=NS(create=self._create))
+
+    def _create(self, **kw):
+        self.calls.append(kw)
+        if not self.script:
+            return resp(tool_use(99, "search_places", {"area": None, "kind": None, "interest": None, "day": None}))
+        return self.script.pop(0)
+
+
+GOOD_DAYS = [{"day": 1, "blocks": [{"place_id": "p-m1", "slot": "afternoon", "start": "15:00", "end": "17:00"},
+                                   {"place_id": "p-e2", "slot": "dinner", "start": "19:00", "end": "20:30"}]},
+             {"day": 2, "blocks": [{"place_id": "p-m2", "slot": "morning", "start": "10:00", "end": "12:00"},
+                                   {"place_id": "p-e1", "slot": "lunch", "start": "12:30", "end": "13:30"}]}]
+
+
+class ClaudeLoop(unittest.TestCase):
+    def test_denied_tool_then_rejected_then_accepted(self):
+        from waypoint.claude_agent import Agent
+        bad = [{"day": 1, "blocks": [{"place_id": "p-m1", "slot": "x", "start": "07:00", "end": "08:00"}]},
+               GOOD_DAYS[1]]  # museum opens 9AM -> closed_at_time
+        client = FakeClient([
+            resp(tool_use(1, "book_hotel", {"id": "p-h"}), tool_use(2, "search_places",
+                 {"area": "North", "kind": "see", "interest": None, "day": 1})),
+            resp(tool_use(3, "submit_plan", {"days": bad, "lodging_id": "p-h"})),
+            resp(tool_use(4, "submit_plan", {"days": GOOD_DAYS, "lodging_id": "p-h"})),
+        ])
+        a = Agent(synthetic_data(), client=client, max_steps=5)
+        r = a.plan()
+        self.assertEqual(r["status"], "done")
+        self.assertEqual([t["status"] for t in a.trace], ["denied", "acted", "rejected_submission", "accepted"])
+        self.assertIn("closed_at_time", [e["code"] for e in a.trace[2]["errors"]])
+        results = [c for m in client.calls[-1]["messages"] if m["role"] == "user" and isinstance(m["content"], list)
+                   for c in m["content"] if isinstance(c, dict) and c.get("tool_use_id") == "tu3"]
+        self.assertTrue(results and results[0]["is_error"])  # the checker's errors went back to the model
+        self.assertEqual(client.calls[0]["model"], "claude-opus-5-5")
+
+    def test_saying_done_without_submitting_is_not_done(self):
+        from waypoint.claude_agent import Agent
+        client = FakeClient([resp(NS(type="text", text="All done!"), stop="end_turn")] * 3)
+        a = Agent(synthetic_data(), client=client, max_steps=3)
+        r = a.plan()
+        self.assertEqual(r["status"], "budget_exhausted")
+        self.assertEqual(len(client.calls), 3)
+
+    def test_step_budget_stops_endless_tool_calls(self):
+        from waypoint.claude_agent import Agent
+        a = Agent(synthetic_data(), client=FakeClient([]), max_steps=4)
+        self.assertEqual(a.plan()["status"], "budget_exhausted")
+        self.assertEqual(a.usage["calls"], 4)
+
+    def test_refusal_stops(self):
+        from waypoint.claude_agent import Agent
+        a = Agent(synthetic_data(), client=FakeClient([resp(stop="refusal")]), max_steps=4)
+        self.assertEqual(a.plan()["status"], "refused")
+
+    def test_edit_cannot_target_another_day(self):
+        from waypoint.claude_agent import Agent
+        from waypoint.planner import build_plan
+        data = synthetic_data()
+        plan = build_plan(data, {"days": GOOD_DAYS, "lodging_id": None, "transport_mode": "drive"}, "test")
+        client = FakeClient([
+            resp(tool_use(1, "submit_day", {"day": 2, "blocks": [], "explanation": "sneaky"})),
+            resp(tool_use(2, "submit_day", {"day": 1, "blocks": [GOOD_DAYS[0]["blocks"][1]], "explanation": "fewer stops"})),
+        ])
+        a = Agent(data, client=client, max_steps=4)
+        r = a.edit(plan, 1, "make day 1 more relaxed")
+        self.assertEqual(r["status"], "done")
+        self.assertEqual(a.trace[0]["status"], "rejected_submission")
+        self.assertEqual(r["plan"]["days"][1], plan["days"][1])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -11,18 +11,25 @@ TYPES = {"see", "do", "eat", "drink", "sleep", "buy", "go"}
 MAX_DISTRICTS = 6
 
 
-def resolve_title(name: str):
-    f = fetch_json(API, {"action": "query", "titles": name, "redirects": 1, "format": "json", "formatversion": 2},
-                   ttl_hours=24 * 7)
+def _exists(name):
+    f = fetch_json(API, {"action": "query", "titles": name, "redirects": 1, "prop": "pageprops", "format": "json",
+                         "formatversion": 2}, ttl_hours=24 * 7)
     pages = f.data.get("query", {}).get("pages", [])
-    if pages and not pages[0].get("missing"):
+    if pages and not pages[0].get("missing") and "disambiguation" not in (pages[0].get("pageprops") or {}):
         return pages[0]["title"]
+    return None
+
+
+def resolve_title(name: str):
+    t = _exists(name)
+    if t:
+        return t
     s = fetch_json(API, {"action": "query", "list": "search", "srsearch": name, "srlimit": 1, "format": "json",
                          "formatversion": 2}, ttl_hours=24 * 7)
     hits = s.data.get("query", {}).get("search", [])
-    if not hits:
+    if not hits or not _exists(hits[0]["title"]):
         raise ToolError("not_found", f"no Wikivoyage guide for {name!r}", "Wikivoyage")
-    return hits[0]["title"]
+    return _exists(hits[0]["title"])
 
 
 def page(title: str):
@@ -136,7 +143,7 @@ def district_titles(pg):
         t = m.group(1).strip()
         if t not in seen:
             seen.append(t)
-    sec = re.search(r"^==\s*Districts\s*==\s*$(.*?)(?=^==[^=])", text, re.M | re.S)
+    sec = re.search(r"^==\s*(?:Districts|Boroughs|Regions|Neighbou?rhoods|Wards|Areas)\s*==\s*$(.*?)(?=^==[^=])", text, re.M | re.S)
     if sec:
         for m in re.finditer(r"\[\[([^\]|#:]+)(?:\|[^\]]*)?\]\]", sec.group(1)):
             t = m.group(1).strip()
@@ -172,10 +179,16 @@ def _thin(ls):
 def city_guide(name: str, alt_names=(), max_pages=10):
     """Main page, then district pages breadth-first (two levels) while pages are thin on listings."""
     title, errors = None, []
-    for n in [name, *alt_names]:
+    for n in [*alt_names[:2], name, *alt_names[2:]]:
         try:
-            title = resolve_title(n)
-            break
+            title = _exists(n)
+            if title:
+                break
+        except ToolError as e:
+            errors.append(e.as_dict())
+    if title is None:
+        try:
+            title = resolve_title(name)
         except ToolError as e:
             errors.append(e.as_dict())
     if title is None:

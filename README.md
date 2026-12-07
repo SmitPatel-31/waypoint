@@ -30,11 +30,11 @@ Next.js frontend ──► FastAPI backend ──► orchestrator agent (Claude,
 ```
 
 ## Toolchain (versions installed 2026-12-07)
-- Python 3.12.7 · fastapi 0.165.2 · uvicorn 0.56.0 · pydantic 2.14.4 · anthropic 2.17.0 (installed, not used yet)
+- Python 3.12.7 · fastapi 0.165.2 · uvicorn 0.56.0 · pydantic 2.14.4 · anthropic 2.17.0 (agent written; not yet run live)
 - Node 22.16.0 · npm 10.9.2 · Next.js 16.5.1 · React 19.3.1 · TypeScript 5
 - Postgres, Mapbox, AWS, GitHub Actions: not set up yet
 
-## Run it from a fresh clone (offline, no API keys)
+## Run it from a fresh clone
 ```bash
 cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```
@@ -47,32 +47,56 @@ cd backend && .venv/bin/uvicorn waypoint.api:app --port 8000
 ```bash
 cd frontend && npm install && npm run dev
 ```
-Then open http://localhost:3000, click **Plan trip**, click **Propose** ("make day 2 more relaxed"),
-type your name, and Approve / Refuse / Defer. The frontend proxies `/api/*` to port 8000.
+Optional: copy `backend/.env.example` to `backend/.env` and add keys, or run `ant auth login`, to turn on the Claude agent.
 
-## What ran (2026-12-07, by Claude in Smit's session)
-- `.venv/bin/python -m unittest discover -s tests` in `backend/`: 27 tests, OK.
-- API smoke run with FastAPI's TestClient: plan total 1126.00 with no issues. The day-2 relax edit
-  changed only day 2 (removed d2-a and d2-m, added d2-x1), with a new total of 1072.00 and no check
-  errors. Loop trace: search_places -> acted, finish -> done. Approving with a wrong hash returned
-  stale_view and left the version at 1; approving with the right hash returned approved and version 2.
-  An unsupported request ("add a museum") returned unsupported_offline.
-- Browser: plan page, transport cards, budget table, and the gate diff rendered at localhost:3000.
+### Live API (any city)
+```bash
+curl -s -X POST localhost:8000/api/trips -H 'Content-Type: application/json' -d '{"origin":"Boston, MA","destination":"Los Angeles, CA","start_date":"2027-03-08","end_date":"2027-03-11","travelers":2,"budget":2500,"pace":"moderate","interests":["museums","food","views"]}'
+```
+Then `POST /api/trips/{id}/edit` with `{"day":2,"request":"make day 2 more relaxed"}`, and
+`POST /api/trips/gate/{gate_id}/decide` with `{"decision":"approve","seen_sha256":"<sha256 shown>","by":"<name>"}`.
+The Next.js page still calls the synthetic demo endpoints (`/api/plan`). Pointing it at `/api/trips` is the next step.
+
+## Data sources (all keyless unless noted)
+| Need | Source | Notes |
+|---|---|---|
+| Geocoding | Open-Meteo geocoding (GeoNames) | |
+| Weather | Open-Meteo forecast / archive | Dates more than 15 days out show last year's observations, labeled as not a forecast |
+| Driving | OSRM public demo server | Paced to 1 request/s; fuel cost comes from your mpg and gas price |
+| Places, hours, prices, lodging, guide text | Wikivoyage (CC BY-SA 4.0) | Every fact cites page and revision id; free-text hours and prices parsed, otherwise "unknown"/"unavailable" |
+| Currency | ECB reference rates via Frankfurter | Dated rate written into each converted price |
+| US lodging fallback | GSA per diem (DEMO_KEY or `GSA_API_KEY`) | Labeled ESTIMATE |
+| Events | Ticketmaster Discovery (needs `TICKETMASTER_API_KEY`) | Without a key: "unavailable" |
+| Flights | none | Fare unavailable; time is a great-circle estimate |
+| Planner/editor | Claude `claude-opus-5-5` (needs credentials) | Otherwise the rules planner; "relaxed" edits only |
+
+## What ran (2026-12-07, in Smit's session, run by Claude)
+- `python -m unittest discover -s tests` in `backend/`: 45 tests OK (27 contract + 18 backend). The Claude
+  loop tests use a scripted fake client, so they check our loop, policy and budget, not real model behavior.
+- Live `gather` + rules planner, returning plans with sourced places: Boston→Los Angeles, Boston→New York City,
+  Boston→Kyoto, Chicago→Austin, Seattle→Portland (Oregon), Boston→Portland (Maine), Boston→Paris,
+  Boston→Springfield (Illinois).
+- Live HTTP: `/api/trips` create → edit → gate approve (version 1→2). An unsupported edit without Claude is
+  refused with a message. An unknown city returns 404.
+- Failures seen and handled: Overpass places API overloaded (not used); Wikimedia HTTP 429 (Retry-After
+  honored; a failed district page is recorded and the plan continues); OSRM has no route Boston→Kyoto
+  (recorded; flight only).
 
 ## What did not run / is not built
-- No live Claude call yet. Edits come from a deterministic offline rule-based editor that is
-  labeled `offline-rules` in the UI. It understands only "make day N more relaxed".
-- Only Boston -> LA works, with SYNTHETIC prices and hours. No real APIs, MCP servers, Postgres,
-  map, before-you-go panel, eval set, or deploy yet.
-- State is in memory (lost on restart). Decisions are appended to `backend/var/decisions.jsonl`.
+- **No live Claude call yet:** no credentials on this machine. `claude_agent.py` follows the Anthropic
+  Python SDK docs but has only run against a fake client.
+- No fares (no keyless source). No events without a Ticketmaster key. Train/bus has no data.
+- Travel time between stops is an estimate, not routed. Many Wikivoyage listings lack hours or prices;
+  they show as unknown or unavailable.
+- State is in memory; Postgres, MCP servers, AWS and CI are not built. The frontend is not wired to live trips.
 
 ## Where the agentic parts live (fill in with file:line once built)
 | Part | Where | Status |
 |---|---|---|
-| Loop (observe, decide, act, record, stop) + budget | `backend/waypoint/loop.py` (`run_loop`, `max_steps`); used by `agent.py` | built, offline |
-| Tools + permission policy enforced in code | `backend/waypoint/policy.py` (deny by default), `tools.py` (fixture-backed) | built, offline; MCP not yet |
+| Loop (observe, decide, act, record, stop) + budget | `backend/waypoint/claude_agent.py` `Agent._loop` (`max_steps`); `loop.py` `run_loop` | built; Claude loop tested on a fake client only |
+| Tools + permission policy enforced in code | `policy.py` (deny by default, read + propose only), checked on every tool call in `claude_agent.py`; network allow-list in `net.py` | built; MCP not yet |
 | Memory / state | in-memory plans + versions in `api.py`; decision log `backend/var/decisions.jsonl` | partial; Postgres not yet |
-| Stop condition (not "the model said done") | `loop.py`: finish counts only if `check_edit` has no errors; else `rejected_finish` | built |
+| Stop condition (not "the model said done") | `claude_agent.py`: only an accepted `submit_*` (zero checker errors) is `done`; budget, refusal or truncation stop otherwise | built |
 | Human gate bound to what the approver saw | `gate.py` (SHA-256 of diff + plan), `POST /api/gate/{id}/decide`, gate panel in `frontend/app/planner.tsx` | built |
 
 ## Packet

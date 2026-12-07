@@ -94,6 +94,10 @@ def propose_edit(tid, day, request, client=None, engine=None):
         return {"status": run["status"], "message": run.get("error") or f"edit agent stopped: {run['status']}",
                 "trace": run.get("trace", [])}
     diff = diff_plans(plan, new)
+    if not diff["changed_days"] and not diff["shared"]:
+        run["status"] = "no_change"
+        return {"status": "no_change", "message": "The editor found nothing to change on that day, so there is nothing to approve.",
+                "trace": run.get("trace", [])}
     proposal = {"trip_id": tid, "base_version": t["version"], "day": day, "request": request, "diff": diff, "plan": new}
     g = open_gate(proposal)
     GATES[g["gate_id"]] = g

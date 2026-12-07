@@ -8,3 +8,19 @@ What I used, what I wrote, what Claude contributed (with dates), third-party lic
 
 ## Links (each is a claim — open the target and confirm)
 - _TODO_
+
+## Third-party data and licenses (recorded 2026-12-07)
+- Wikivoyage content (place names, listing text, hours, prices, guide passages): CC BY-SA 4.0. Attribution
+  is shown on every fact (page + revision link). Any redistributed excerpt keeps that license.
+- Open-Meteo (geocoding, forecast, archive): free non-commercial API; data CC BY 4.0. Geocoding uses GeoNames.
+- OSRM public demo server: OpenStreetMap data (ODbL); light use only.
+- ECB reference rates via Frankfurter: public.
+- GSA per diem API (api.data.gov): US public data.
+- Ticketmaster Discovery API: only used with the user's own key; subject to its terms.
+- Python packages: fastapi, uvicorn, pydantic, anthropic (see backend/requirements.txt). Frontend: Next.js, React (package.json).
+
+## What Claude contributed (so far)
+- 2026-12-07: Claude (Opus 5.5, in Claude Code) drafted docs/CONTRACT.md and the acceptance tests (Smit
+  approved provisionally), wrote all backend and frontend code, the providers and the tests, and ran the live
+  checks listed in README "What ran". Smit chose the scope (full web app, backend first, live data) and
+  approved the contract.

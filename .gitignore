@@ -21,3 +21,4 @@ frontend/.env*
 *.tfstate*
 cdk.out/
 var/
+backend/.env

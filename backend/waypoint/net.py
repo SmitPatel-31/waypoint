@@ -1,0 +1,127 @@
+"""All network access goes through here: allow-listed hosts, a User-Agent, per-host pacing,
+bounded retries on 429/5xx, and a SQLite cache. Every response carries its retrieval time.
+
+Set WAYPOINT_NET=0 to forbid network (tests); cached responses are still served.
+"""
+import hashlib
+import json
+import os
+import sqlite3
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+
+UA = "Waypoint-course-project/0.1 (INFO 7375 student project)"
+ALLOWED_HOSTS = {
+    "geocoding-api.open-meteo.com", "api.open-meteo.com", "archive-api.open-meteo.com",
+    "router.project-osrm.org", "en.wikivoyage.org", "api.gsa.gov", "api.frankfurter.dev",
+    "overpass-api.de", "app.ticketmaster.com",
+}
+MIN_INTERVAL = {"router.project-osrm.org": 1.0, "overpass-api.de": 2.0, "en.wikivoyage.org": 1.0}
+CACHE = Path(os.environ.get("WAYPOINT_CACHE", Path(__file__).resolve().parents[1] / "var" / "cache.sqlite"))
+_lock = threading.Lock()
+_last = {}
+
+
+class ToolError(Exception):
+    """kind: offline | not_allowed | rate_limited | timeout | http_error | bad_response | no_key | not_found"""
+
+    def __init__(self, kind, message, source=None):
+        super().__init__(message)
+        self.kind, self.source = kind, source
+
+    def as_dict(self):
+        return {"error": self.kind, "message": str(self), "source": self.source}
+
+
+@dataclass
+class Fetched:
+    data: object
+    url: str
+    host: str
+    retrieved_at: str  # ISO-8601 UTC, when the bytes were actually fetched (not when served from cache)
+    cached: bool
+
+    @property
+    def retrieved_on(self):
+        return self.retrieved_at[:10]
+
+
+def _db():
+    CACHE.parent.mkdir(parents=True, exist_ok=True)
+    c = sqlite3.connect(CACHE)
+    c.execute("create table if not exists cache (k text primary key, url text, body text, at text)")
+    return c
+
+
+def _key(url, body):
+    return hashlib.sha256((url + "\n" + (body or "")).encode()).hexdigest()
+
+
+def fetch_json(url, params=None, data=None, ttl_hours=24, headers=None, redact=()):
+    """GET (or POST form `data`) and parse JSON. `redact` names query params to hide in the
+    recorded URL (API keys)."""
+    if params:
+        url = url + "?" + urllib.parse.urlencode(params)
+    host = urllib.parse.urlsplit(url).hostname
+    if host not in ALLOWED_HOSTS:
+        raise ToolError("not_allowed", f"host not allow-listed: {host}")
+    shown = url
+    for r in redact:
+        if params and r in params:
+            shown = shown.replace(urllib.parse.quote_plus(str(params[r])), "REDACTED")
+    body = urllib.parse.urlencode(data) if data else None
+    k = _key(url, body)
+
+    with _db() as db:
+        row = db.execute("select body, at from cache where k=?", (k,)).fetchone()
+    if row:
+        age_h = (datetime.now(timezone.utc) - datetime.fromisoformat(row[1])).total_seconds() / 3600
+        if age_h <= ttl_hours or os.environ.get("WAYPOINT_NET") == "0":
+            return Fetched(json.loads(row[0]), shown, host, row[1], True)
+    if os.environ.get("WAYPOINT_NET") == "0":
+        raise ToolError("offline", f"network disabled and no cached response for {shown}", host)
+
+    delay = 1.0
+    for attempt in range(3):
+        with _lock:
+            wait = MIN_INTERVAL.get(host, 0) - (time.monotonic() - _last.get(host, 0))
+            if wait > 0:
+                time.sleep(wait)
+            _last[host] = time.monotonic()
+        req = urllib.request.Request(url, data=body.encode() if body else None,
+                                     headers={"User-Agent": UA, "Accept": "application/json", **(headers or {})})
+        try:
+            with urllib.request.urlopen(req, timeout=25) as r:
+                raw = r.read().decode("utf-8")
+            break
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                raise ToolError("not_found", f"404 from {host}", host)
+            if e.code in (429, 502, 503, 504) and attempt < 2:
+                ra = e.headers.get("Retry-After") if e.headers else None
+                wait_s = float(ra) if ra and ra.isdigit() else delay
+                time.sleep(min(wait_s, 20)); delay *= 2
+                continue
+            kind = "rate_limited" if e.code == 429 else "http_error"
+            raise ToolError(kind, f"HTTP {e.code} from {host}", host)
+        except (urllib.error.URLError, TimeoutError) as e:
+            if attempt < 2:
+                time.sleep(delay); delay *= 2
+                continue
+            raise ToolError("timeout", f"{host}: {e}", host)
+        except Exception as e:  # malformed URL etc.: a named failure, never a crash
+            raise ToolError("http_error", f"{host}: {type(e).__name__}: {e}", host)
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError:
+        raise ToolError("bad_response", f"non-JSON response from {host}", host)
+    at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with _db() as db:
+        db.execute("insert or replace into cache values (?,?,?,?)", (k, shown, raw, at))
+    return Fetched(parsed, shown, host, at, False)

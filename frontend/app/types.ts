@@ -53,7 +53,7 @@ export type BeforeYouGo = {
   packing: { item: string; why: string }[];
   advance_bookings: { day: number; place: string; quote: string; source: string; url: string }[];
   local_transport: Passage[]; stay_safe: Passage[];
-  events: { name: string; date: string; time?: string; venue?: string; price_min?: number; currency?: string; url?: string }[];
+  events: EventItem[];
   events_status: string; documents: string[];
 };
 export type Source = { what: string; source: string; url: string; retrieved_on: string };
@@ -87,4 +87,9 @@ export type Proposal = {
   gate_id?: string; sha256?: string;
   diff?: { changed_days: number[]; days: Record<string, DayDiff>; shared: string[] };
   proposed_plan?: Plan; checks?: Issue[]; budget_before?: Budget; budget_after?: Budget;
+};
+export type EventItem = {
+  name: string; date?: string; first_date?: string; last_date?: string; when?: string; time?: string | null;
+  venue?: string; type?: string; price_min?: number | null; currency?: string | null; url?: string;
+  ticket_sellers?: string[]; notable?: boolean; notable_reason?: string;
 };

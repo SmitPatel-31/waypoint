@@ -83,12 +83,13 @@ def choose_mode(data):
 # ---------- facts ----------
 
 def price_fact(place, travelers):
-    base = {"kind": "price", "currency": "USD", "source": f"Wikivoyage: {place['page']} (rev {place['revid']})",
+    base = {"kind": "price", "currency": "USD", "source": place.get("source_label") or f"Wikivoyage: {place['page']} (rev {place['revid']})",
             "url": place["page_url"], "retrieved_on": place["retrieved_on"], "raw": place["price_raw"] or None}
     p = place.get("price")
     if not p:
         return {**base, "amount": None, "status": "unavailable",
-                "basis": "no price in the guide listing" if not place["price_raw"] else "price text not understood; not guessed"}
+                "basis": ("ticket price not listed by Google Events; check the ticket page" if place["kind"] == "event" else
+                          "no price in the guide listing" if not place["price_raw"] else "price text not understood; not guessed")}
     per = 1 if place["kind"] == "sleep" else travelers
     basis = f"{p['original']['basis']} x {per} traveler(s)" if per > 1 else p["original"]["basis"]
     if p["fx"]:
@@ -100,7 +101,7 @@ def hours_fact(place, day_iso):
     h = place["hours"].get(day_iso, {"status": "unknown"})
     return {"kind": "hours", "date": day_iso, "status": h["status"], "open": h.get("open"), "close": h.get("close"),
             "windows": h.get("windows"), "caveat": h.get("caveat"), "reason": h.get("reason"),
-            "raw": place["hours_raw"] or None, "source": f"Wikivoyage: {place['page']} (rev {place['revid']})",
+            "raw": place["hours_raw"] or None, "source": place.get("source_label") or f"Wikivoyage: {place['page']} (rev {place['revid']})",
             "url": place["page_url"], "retrieved_on": place["retrieved_on"]}
 
 
@@ -240,12 +241,19 @@ def fill_day(data, day_no, day_date, area, used, slots, window, keep=()):
     iso = day_date.isoformat()
     lo, hi = window
     blocks = list(keep)
-    prev = None
+    by_id = {p["id"]: p for p in data["places"]}
     for slot, s, e, need in slots:
         if minutes(s) < minutes(lo) or minutes(e) > minutes(hi):
             continue
         if any(minutes(b["start"]) < minutes(e) and minutes(s) < minutes(b["end"]) for b in blocks):
             continue
+        # neighbours in time, fixed or filled: the stop before this slot and the one after it (e.g. an event)
+        before = [b for b in blocks if minutes(b["end"]) <= minutes(s)]
+        after = [b for b in blocks if minutes(b["start"]) >= minutes(e)]
+        pb = max(before, key=lambda b: minutes(b["end"])) if before else None
+        nb = min(after, key=lambda b: minutes(b["start"])) if after else None
+        prev = {**by_id[pb["place_id"]], "_end": pb["end"]} if pb and pb["place_id"] in by_id else None
+        nxt = {**by_id[nb["place_id"]], "_start": nb["start"]} if nb and nb["place_id"] in by_id else None
         best, best_v = None, -1e9
         for p in data["places"]:
             if p["id"] in used or p["kind"] not in KINDS[need] or (area and p["area"] != area):
@@ -260,12 +268,15 @@ def fill_day(data, day_no, day_date, area, used, slots, window, keep=()):
                     if t > gap:
                         continue
                     v -= t / 30
+            if nxt is not None:
+                t2 = travel_minutes(p, nxt)
+                if t2 is not None and t2 > minutes(nxt["_start"]) - minutes(e):
+                    continue
             if v > best_v:
                 best, best_v = p, v
         if best:
             used.add(best["id"])
             blocks.append({"place_id": best["id"], "slot": slot, "start": s, "end": e})
-            prev = {**best, "_end": e}
     return sorted(blocks, key=lambda b: minutes(b["start"]))
 
 
@@ -276,9 +287,37 @@ def rules_selection(data):
     areas = pick_areas(data, len(dates))
     used, days = set(), []
     for i, d in enumerate(dates):
-        blocks = fill_day(data, i + 1, d, areas[i], used, SLOTS[trip["pace"]], day_window(data, i, len(dates), mode))
+        win = day_window(data, i, len(dates), mode)
+        ev = event_block(data, d, win, used)
+        ev_area = next((p["area"] for p in data["places"] if ev and p["id"] == ev["place_id"]), None)
+        if ev_area and ev_area in areas and ev_area != areas[i]:
+            j = areas.index(ev_area)  # build the event's day in the event's neighbourhood; swap days
+            areas[i], areas[j] = areas[j], areas[i]
+        slots = SLOTS[trip["pace"]]
+        if ev and minutes(ev["end"]) > minutes("18:30"):
+            # evening event: dinner moves to 30 min after it ends (if the day allows)
+            m = minutes(ev["end"]) + 30
+            dn = (f"{m // 60:02d}:{m % 60:02d}", f"{(m + 90) // 60:02d}:{(m + 90) % 60:02d}") if m + 90 < 24 * 60 else None
+            slots = [x for x in slots if x[0] != "dinner"] + ([("dinner", dn[0], dn[1], "eat")] if dn else [])
+        blocks = fill_day(data, i + 1, d, areas[i], used, slots, win, keep=[ev] if ev else ())
         days.append({"day": i + 1, "blocks": blocks})
     return {"days": days, "transport_mode": mode, "lodging_id": None}
+
+
+def event_block(data, day_date, window, used):
+    """At most one notable event per day, placed first so the day is built around it."""
+    iso, lo, hi = day_date.isoformat(), minutes(window[0]), minutes(window[1])
+    for p in data["places"]:
+        if p["kind"] != "event" or p["id"] in used:
+            continue
+        h = p["hours"].get(iso) or {}
+        if h.get("status") != "open":
+            continue
+        s_, e_ = (h["open"], h["close"]) if p.get("event_time") else ("13:45", "15:45")
+        if minutes(s_) >= lo and minutes(e_) <= hi:
+            used.add(p["id"])
+            return {"place_id": p["id"], "slot": "event", "start": s_, "end": e_}
+    return None
 
 
 def selection_of(plan):

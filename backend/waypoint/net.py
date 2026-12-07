@@ -21,8 +21,10 @@ ALLOWED_HOSTS = {
     "geocoding-api.open-meteo.com", "api.open-meteo.com", "archive-api.open-meteo.com",
     "router.project-osrm.org", "en.wikivoyage.org", "api.gsa.gov", "api.frankfurter.dev",
     "overpass-api.de", "app.ticketmaster.com", "serpapi.com",
+    "en.wikipedia.org", "ja.wikipedia.org", "fr.wikipedia.org", "de.wikipedia.org", "es.wikipedia.org", "it.wikipedia.org",
+    "zh.wikipedia.org", "ko.wikipedia.org", "pt.wikipedia.org", "nl.wikipedia.org", "ru.wikipedia.org",
 }
-MIN_INTERVAL = {"router.project-osrm.org": 1.0, "overpass-api.de": 2.0, "en.wikivoyage.org": 1.0}
+MIN_INTERVAL = {"router.project-osrm.org": 1.0, "overpass-api.de": 2.0, "en.wikivoyage.org": 1.0, "en.wikipedia.org": 1.0}
 CACHE = Path(os.environ.get("WAYPOINT_CACHE", Path(__file__).resolve().parents[1] / "var" / "cache.sqlite"))
 _lock = threading.Lock()
 _last = {}

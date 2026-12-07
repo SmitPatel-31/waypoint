@@ -45,8 +45,18 @@ export default function BeforeYouGo({ b }: { b: B }) {
 
       <h3>Events</h3>
       {b.events.length ? (
-        <ul className="list">{b.events.map((e, i) => <li key={i}>{e.date} {e.time ?? ""} · <a href={e.url} target="_blank" rel="noreferrer">{e.name}</a> <span className="muted small">{e.venue}</span></li>)}</ul>
-      ) : <p className="warn small">{b.events_status}</p>}
+        <>
+          <p className="muted small">Only events that pass the notability rule (own Wikipedia article, or named in the travel guide; never classes,
+            workshops or meetups) go into the itinerary. The rest are listed here.</p>
+          <ul className="list">{[...b.events].sort((x, y) => Number(!!y.notable) - Number(!!x.notable)).map((e, i) => (
+            <li key={i} className={e.notable ? "" : "muted"}>
+              {e.notable && <span className="tag ok">worth going</span>} {e.when ?? `${e.date ?? ""} ${e.time ?? ""}`} ·{" "}
+              <a href={e.url} target="_blank" rel="noreferrer">{e.name}</a> <span className="muted small">{e.venue}</span>
+              {e.notable_reason && <div className="small">{e.notable_reason}</div>}
+            </li>
+          ))}</ul>
+        </>
+      ) : <p className="warn small">{b.events_status === "ok" ? "No events listed on Google for these dates (Google mostly lists the coming weeks)." : b.events_status}</p>}
     </div>
   );
 }

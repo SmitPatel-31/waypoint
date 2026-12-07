@@ -9,6 +9,7 @@ export default function PlaceInput({ label, value, onChange }: { label: string; 
   const [items, setItems] = useState<Suggestion[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
+  const [focused, setFocused] = useState(false);
   const typed = useRef(false);
   const id = useId();
 
@@ -25,14 +26,15 @@ export default function PlaceInput({ label, value, onChange }: { label: string; 
   }, [value]);
 
   const pick = (s: Suggestion) => { typed.current = false; onChange(s.value); setOpen(false); };
-  const shown = open && value.trim().length >= 2 ? items : [];
+  const shown = open && focused && value.trim().length >= 2 ? items : [];
 
   return (
     <label className="grow place">{label}
       <input required value={value} autoComplete="off" role="combobox" aria-expanded={shown.length > 0}
         aria-controls={id} aria-autocomplete="list"
         onChange={(e) => { typed.current = true; onChange(e.target.value); }}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        onFocus={() => setFocused(true)}
+        onBlur={() => { setFocused(false); setTimeout(() => setOpen(false), 150); }}
         onKeyDown={(e) => {
           if (!shown.length) return;
           if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => (a + 1) % shown.length); }

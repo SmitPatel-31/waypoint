@@ -35,7 +35,7 @@ READ_TOOLS = [
                     "price per person in USD or null, and opening windows on the given trip day. Use the ids in submissions.",
      "input_schema": {"type": "object", "additionalProperties": False, "required": ["area", "kind", "interest", "day"],
                       "properties": {"area": {"type": ["string", "null"], "description": "area name or null for all"},
-                                     "kind": {"anyOf": [{"type": "string", "enum": ["see", "do", "eat", "drink", "buy", "sleep"]}, {"type": "null"}]},
+                                     "kind": {"anyOf": [{"type": "string", "enum": ["see", "do", "eat", "drink", "buy", "sleep", "event"]}, {"type": "null"}]},
                                      "interest": {"type": ["string", "null"]},
                                      "day": {"type": ["integer", "null"], "description": "trip day number for hours"}}}},
     {"name": "search_guides", "strict": True,
@@ -66,6 +66,8 @@ Rules:
 - Group each day in one area when possible; consecutive stops must be reachable in the gap between them.
 - Schedule each place inside one of its opening windows for that day. Prefer known hours; unknown is allowed.
 - Use kind=eat places for lunch and dinner slots.
+- kind=event places are dated events that passed Waypoint's notability rule (own Wikipedia article, or named in
+  the travel guide). Include one when it fits the traveler's interests, at its listed window on its date only.
 - Respect each day's earliest start and latest end.
 - Keep the known total within the budget. Leave a slot empty rather than force a poor fit.
 When ready, call submit_plan. If it returns errors, fix exactly those and resubmit."""
@@ -82,7 +84,7 @@ def _compact_place(p, day_iso):
             "relaxed": p["relaxed"], "price_usd_per_person": p["price"]["usd"] if p.get("price") else None,
             "hours": ({"status": h["status"], "windows": h.get("windows")} if h else None),
             "lat": round(p["lat"], 4) if p["lat"] is not None else None,
-            "lon": round(p["lon"], 4) if p["lon"] is not None else None, "about": p["content"][:140]}
+            "lon": round(p["lon"], 4) if p["lon"] is not None else None, "about": p["content"][:140 if p["kind"] != "event" else 300]}
 
 
 class Agent:

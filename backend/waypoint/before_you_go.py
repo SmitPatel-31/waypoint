@@ -36,7 +36,7 @@ def advance_bookings(plan, places):
     for d in plan["days"]:
         for b in d["blocks"]:
             p = by_id.get(b.get("place_id"))
-            if not p:
+            if not p or p["kind"] == "event":
                 continue
             text = " ".join([p["content"], p["hours_raw"], p["price_raw"]])
             m = BOOK.search(text)

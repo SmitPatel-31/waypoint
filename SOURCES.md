@@ -19,6 +19,8 @@ What I used, what I wrote, what Claude contributed (with dates), third-party lic
 - Ticketmaster Discovery API: only used with the user's own key; subject to its terms.
 - SerpApi Google Flights API: flight fares, only with the user's own SERPAPI_KEY (free tier); subject to SerpApi's terms.
   Fares are Google Flights prices at the time shown; search only, nothing is booked.
+- SerpApi Google Events API: events, with the same key. Wikipedia (CC BY-SA 4.0): only article titles are used,
+  to decide whether an event is notable; nothing from articles is copied.
 - OurAirports airports.csv (public domain), downloaded 2026-12-07 with Smit's OK and trimmed to 3,245 IATA-coded
   large/medium airports with scheduled service: backend/data/airports.csv.
 - Python packages: fastapi, uvicorn, pydantic, anthropic (see backend/requirements.txt). Frontend: Next.js, React (package.json).

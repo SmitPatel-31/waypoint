@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from .hours import parse_for_date
 from .money import parse_price
 from .net import ToolError
+from . import notable
 from .providers import events as ev
 from .providers import flights, fx, geo, perdiem, route, weather, wikivoyage
 
@@ -71,8 +72,52 @@ def tags_for(listing):
     return sorted(tags), relaxed
 
 
+EVENT_MIN = 120  # assumed length when Google gives only a start time
+
+
+def event_place(e, venue_place, evs, start, end, area_places=()):
+    """A notable event as a schedulable place: open only on its dates, at its listed time (2 h assumed)."""
+    hours = {}
+    for i in range((end - start).days + 1):
+        day = (start + timedelta(days=i)).isoformat()
+        if e["first_date"] <= day <= e["last_date"]:
+            if e["time"]:
+                h, m = map(int, e["time"].split(":"))
+                t2 = min(h * 60 + m + EVENT_MIN, 23 * 60 + 59)
+                close = f"{t2 // 60:02d}:{t2 % 60:02d}"
+                hours[day] = {"status": "open", "open": e["time"], "close": close, "windows": [[e["time"], close]],
+                              "caveat": f"listed start {e['time']}; {EVENT_MIN // 60} h length assumed"}
+            else:
+                hours[day] = {"status": "open", "open": "10:00", "close": "21:00", "windows": [["10:00", "21:00"]],
+                              "caveat": "no time listed; check the event page"}
+        else:
+            hours[day] = {"status": "closed", "reason": "the event is not on this date"}
+    v = venue_place or {}
+    if not v:
+        # No venue listing: find a guide area named in the venue/address/title ("Saga-Arashiyama Station" ->
+        # Arashiyama) and use the middle of that area's listings as an APPROXIMATE location.
+        hay = notable.norm(" ".join(x or "" for x in (e.get("venue"), e.get("address"), e.get("name"))))
+        for area in sorted({p["area"] for p in area_places if p["area"]}, key=len, reverse=True):
+            if notable.norm(area) and notable.norm(area) in hay:
+                pts = [p for p in area_places if p["area"] == area and p["lat"] is not None]
+                if pts:
+                    v = {"area": area, "lat": sum(p["lat"] for p in pts) / len(pts),
+                         "lon": sum(p["lon"] for p in pts) / len(pts), "approx": True}
+                break
+    return {"id": "e-" + hashlib.sha1((e["name"] + e["first_date"]).encode()).hexdigest()[:8], "kind": "event",
+            "name": e["name"], "lat": v.get("lat"), "lon": v.get("lon"), "hours_raw": e["when"], "price_raw": "",
+            "content": f"{e.get('type') or 'Event'} at {e.get('venue') or 'venue not given'}. Why it is in the plan: "
+                       f"{e['notable_reason']}.", "address": e.get("address"), "url": e.get("url"),
+            "page": None, "revid": None, "page_url": evs["url"], "retrieved_on": evs["retrieved_on"],
+            "source_label": f"{evs['source']} · {e['when']}", "area": v.get("area"), "tags": ["shows"], "relaxed": False,
+            "price": None, "hours": hours, "notable_reason": e["notable_reason"], "event_time": e["time"],
+            "location_note": ("approximate: middle of the guide's " + v["area"] + " listings") if v.get("approx") else None,
+            "event_dates": [e["first_date"], e["last_date"]]}
+
+
 def gather(trip_in: dict, today: date | None = None) -> dict:
     trip = normalize_trip(trip_in)
+    today = today or date.today()
     errors, sources = [], []
     start, end = date.fromisoformat(trip["start_date"]), date.fromisoformat(trip["end_date"])
 
@@ -204,7 +249,20 @@ def gather(trip_in: dict, today: date | None = None) -> dict:
                 sources.append({"what": "lodging/meals ceiling (estimate)", "source": pdm["source"], "url": pdm["url"],
                                 "retrieved_on": pdm["retrieved_on"]})
 
-    evs = attempt("events", lambda: ev.events(dm["lat"], dm["lon"], start, end))
+    import os as _os
+    city_label = ", ".join(x for x in (dm["name"], dm.get("country")) if x)
+    if _os.environ.get("SERPAPI_KEY"):
+        evs = attempt("events", lambda: ev.google_events(city_label, start, end, today))
+    else:
+        evs = attempt("events", lambda: ev.events(dm["lat"], dm["lon"], start, end))
+    if evs:
+        sources.append({"what": "events", "source": evs["source"], "url": evs["url"], "retrieved_on": evs["retrieved_on"]})
+        guide_text = notable.norm(" ".join(sec["text"] for sec in (guide["sections"] if guide else [])))
+        by_name = {notable.norm(p["name"]): p for p in places}
+        for e in evs["events"]:
+            e["notable"], e["notable_reason"] = notable.classify(e, guide_text, cc, errors)
+            if e["notable"] and e.get("first_date"):
+                places.append(event_place(e, by_name.get(notable.norm(e.get("venue") or "")), evs, start, end, places))
 
     return {"trip": trip, "origin": o, "destination": d, "local_currency": local_ccy,
             "international": bool(o and o["match"].get("country_code") != cc),

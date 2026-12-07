@@ -66,13 +66,14 @@ The Next.js page (http://localhost:3000) uses these same endpoints: plan form, t
 | Places, hours, prices, lodging, guide text | Wikivoyage (CC BY-SA 4.0) | Every fact cites page and revision id; free-text hours and prices parsed, otherwise "unknown"/"unavailable" |
 | Currency | ECB reference rates via Frankfurter | Dated rate written into each converted price |
 | US lodging fallback | GSA per diem (DEMO_KEY or `GSA_API_KEY`) | Labeled ESTIMATE |
-| Events | Ticketmaster Discovery (needs `TICKETMASTER_API_KEY`) | Without a key: "unavailable" |
+| Events | Google Events via SerpApi (`SERPAPI_KEY`), else Ticketmaster (`TICKETMASTER_API_KEY`) | Only events with their own Wikipedia article or named in the guide are scheduled (`notable.py`); the rest are listed |
+| Event notability | Wikipedia search API (keyless) | Exact title match; never classes, workshops or meetups |
 | Flights | SerpApi Google Flights (needs `SERPAPI_KEY`, free tier) + OurAirports nearest airports | Without a key: fare unavailable, time is a great-circle estimate. Search only, never books |
 | City type-ahead | Open-Meteo geocoding (`GET /api/suggest?q=`) | Shows each place's nearest airports |
 | Planner/editor | Claude `claude-opus-5-5` (needs credentials) | Otherwise the rules planner; "relaxed" edits only |
 
 ## What ran (2026-12-07, in Smit's session, run by Claude)
-- `python -m unittest discover -s tests` in `backend/`: 57 tests OK (27 contract + 30 backend). The Claude
+- `python -m unittest discover -s tests` in `backend/`: 61 tests OK (27 contract + 34 backend). The Claude
   loop tests use a scripted fake client, so they check our loop, policy and budget, not real model behavior.
 - Live `gather` + rules planner, returning plans with sourced places: Boston→Los Angeles, Boston→New York City,
   Boston→Kyoto, Chicago→Austin, Seattle→Portland (Oregon), Boston→Portland (Maine), Boston→Paris,
@@ -92,7 +93,7 @@ The Next.js page (http://localhost:3000) uses these same endpoints: plan form, t
 ## What did not run / is not built
 - Claude has run live only twice so far: one plan and one edit, both for Kyoto (see FRICTIONAL.md, 2026-12-07).
   There is no eval set yet, so no claim about how often it succeeds.
-- Fares checked live once (Boston→Kyoto, see FRICTIONAL.md); return-flight times are not looked up. No events without a Ticketmaster key. Train/bus has no data.
+- Fares checked live once (Boston→Kyoto, see FRICTIONAL.md); return-flight times are not looked up. Google lists mostly the coming weeks, so trips further out often show no events. Train/bus has no data.
 - Travel time between stops is an estimate, not routed. Many Wikivoyage listings lack hours or prices;
   they show as unknown or unavailable.
 - State is in memory; Postgres, MCP servers, AWS and CI are not built.

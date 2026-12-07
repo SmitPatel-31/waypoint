@@ -320,6 +320,37 @@ class ArrivalDay(unittest.TestCase):
         self.assertEqual(day_window(data, 0, 4, "flight")[0], "15:00")
 
 
+class Events(unittest.TestCase):
+    def test_when_parsing(self):
+        from waypoint.providers.events import parse_when
+        s, e, today = date(2027, 1, 6), date(2027, 1, 9), date(2026, 12, 7)
+        self.assertEqual(parse_when("Jan 7, 7:30 PM", s, e, today), (date(2027, 1, 7), date(2027, 1, 7), "19:30"))
+        self.assertEqual(parse_when("Sat, Dec 27 – Sun, Jan 11", s, e, today)[:2], (date(2026, 12, 27), date(2027, 1, 11)))
+        self.assertEqual(parse_when("Jan 8", s, e, today), (date(2027, 1, 8), date(2027, 1, 8), None))
+        self.assertEqual(parse_when("TBA", s, e, today), (None, None, None))
+
+    def test_routine_formats_never_notable(self):
+        from waypoint.notable import classify
+        for n in ("Kirie Paper Cutting Class", "Stand-up Comedy Open Mic Night", "Kyoto Voyager All U Can Drink Meetup"):
+            self.assertFalse(classify({"name": n}, "", "JP")[0], n)
+
+    def test_guide_mention_is_notable_without_network(self):
+        from waypoint.notable import classify, norm
+        ok, why = classify({"name": "Aoi Matsuri"}, norm("In May the Aoi Matsuri parade crosses the city"), "JP")
+        self.assertTrue(ok)
+        self.assertIn("Wikivoyage", why)
+
+    def test_event_block_only_on_its_date_and_inside_the_window(self):
+        from waypoint.planner import event_block
+        p = {"id": "e-1", "kind": "event", "event_time": "17:00",
+             "hours": {"2026-12-11": {"status": "open", "open": "17:00", "close": "19:00"},
+                       "2026-12-12": {"status": "closed"}}}
+        data = {"places": [p]}
+        self.assertEqual(event_block(data, date(2026, 12, 11), ("00:00", "23:59"), set())["start"], "17:00")
+        self.assertIsNone(event_block(data, date(2026, 12, 12), ("00:00", "23:59"), set()))
+        self.assertIsNone(event_block(data, date(2026, 12, 11), ("00:00", "13:30"), set()))  # departure day
+
+
 class ToolSchemas(unittest.TestCase):
     def test_no_enum_on_a_type_list(self):
         """The live API rejected {"type": ["string","null"], "enum": [...]} with a 400 (2026-12-07); use anyOf."""

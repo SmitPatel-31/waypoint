@@ -17,6 +17,10 @@ What I used, what I wrote, what Claude contributed (with dates), third-party lic
 - ECB reference rates via Frankfurter: public.
 - GSA per diem API (api.data.gov): US public data.
 - Ticketmaster Discovery API: only used with the user's own key; subject to its terms.
+- SerpApi Google Flights API: flight fares, only with the user's own SERPAPI_KEY (free tier); subject to SerpApi's terms.
+  Fares are Google Flights prices at the time shown; search only, nothing is booked.
+- OurAirports airports.csv (public domain), downloaded 2026-12-07 with Smit's OK and trimmed to 3,245 IATA-coded
+  large/medium airports with scheduled service: backend/data/airports.csv.
 - Python packages: fastapi, uvicorn, pydantic, anthropic (see backend/requirements.txt). Frontend: Next.js, React (package.json).
 
 ## What Claude contributed (so far)

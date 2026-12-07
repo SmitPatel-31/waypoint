@@ -256,6 +256,54 @@ class ClaudeLoop(unittest.TestCase):
 
 
 
+# SYNTHETIC: shaped like SerpApi's documented google_flights response, values invented for the test.
+SERP_SAMPLE = {
+    "search_metadata": {"id": "x1", "google_flights_url": "https://www.google.com/travel/flights?x"},
+    "best_flights": [{"price": 780, "total_duration": 900, "flights": [
+        {"departure_airport": {"id": "BOS", "time": "2027-01-06 10:00"}, "arrival_airport": {"id": "HND", "time": "2027-01-07 14:00"},
+         "duration": 840, "airline": "Japan Airlines", "flight_number": "JL 7"}], "layovers": []}],
+    "other_flights": [
+        {"price": 640, "total_duration": 1300, "flights": [
+            {"departure_airport": {"id": "BOS", "time": "2027-01-06 06:00"}, "arrival_airport": {"id": "SFO", "time": "2027-01-06 09:30"},
+             "duration": 390, "airline": "United", "flight_number": "UA 1"},
+            {"departure_airport": {"id": "SFO", "time": "2027-01-06 13:00"}, "arrival_airport": {"id": "KIX", "time": "2027-01-07 17:00"},
+             "duration": 700, "airline": "United", "flight_number": "UA 33"}],
+         "layovers": [{"id": "SFO", "duration": 210}]},
+        {"total_duration": 800, "flights": [{"airline": "No price Air"}]}],
+    "price_insights": {"lowest_price": 640, "price_level": "typical", "typical_price_range": [600, 900]},
+}
+
+
+class Flights(unittest.TestCase):
+    def test_options_cheapest_first_and_unpriced_dropped(self):
+        from waypoint.providers.flights import parse_options
+        o = parse_options(SERP_SAMPLE)
+        self.assertEqual([x["price"] for x in o], [640.0, 780.0])
+        self.assertEqual(o[0]["stops"], 1)
+        self.assertEqual(o[0]["layovers"][0]["airport"], "SFO")
+        self.assertEqual((o[0]["from"], o[0]["to"]), ("BOS", "KIX"))
+
+    def test_no_key_is_reported_not_guessed(self):
+        import os
+        from waypoint.net import ToolError
+        from waypoint.providers import flights
+        old = os.environ.pop("SERPAPI_KEY", None)
+        try:
+            with self.assertRaises(ToolError) as c:
+                flights.fares((42.36, -71.06), (35.01, 135.77), date(2027, 1, 6), date(2027, 1, 9), 2, date(2026, 12, 7))
+            self.assertEqual(c.exception.kind, "no_key")
+        finally:
+            if old is not None:
+                os.environ["SERPAPI_KEY"] = old
+
+    def test_nearest_airports(self):
+        from waypoint.providers.airports import nearest
+        self.assertEqual(nearest(42.36, -71.06)[0]["iata"], "BOS")
+        self.assertIn("KIX", [a["iata"] for a in nearest(35.01, 135.77)])
+        self.assertEqual(nearest(39.80, -89.64)[0]["iata"], "SPI")  # Springfield IL: its own medium airport
+        self.assertEqual(nearest(0.0, -140.0), [])  # mid-Pacific
+
+
 class ToolSchemas(unittest.TestCase):
     def test_no_enum_on_a_type_list(self):
         """The live API rejected {"type": ["string","null"], "enum": [...]} with a 400 (2026-12-07); use anyOf."""

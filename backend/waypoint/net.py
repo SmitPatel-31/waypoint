@@ -20,7 +20,7 @@ UA = "Waypoint-course-project/0.1 (INFO 7375 student project)"
 ALLOWED_HOSTS = {
     "geocoding-api.open-meteo.com", "api.open-meteo.com", "archive-api.open-meteo.com",
     "router.project-osrm.org", "en.wikivoyage.org", "api.gsa.gov", "api.frankfurter.dev",
-    "overpass-api.de", "app.ticketmaster.com",
+    "overpass-api.de", "app.ticketmaster.com", "serpapi.com",
 }
 MIN_INTERVAL = {"router.project-osrm.org": 1.0, "overpass-api.de": 2.0, "en.wikivoyage.org": 1.0}
 CACHE = Path(os.environ.get("WAYPOINT_CACHE", Path(__file__).resolve().parents[1] / "var" / "cache.sqlite"))
@@ -29,7 +29,7 @@ _last = {}
 
 
 class ToolError(Exception):
-    """kind: offline | not_allowed | rate_limited | timeout | http_error | bad_response | no_key | not_found"""
+    """kind: offline | not_allowed | rate_limited | timeout | http_error | bad_response | no_key | no_quota | not_found"""
 
     def __init__(self, kind, message, source=None):
         super().__init__(message)
@@ -57,6 +57,16 @@ def _db():
     c = sqlite3.connect(CACHE)
     c.execute("create table if not exists cache (k text primary key, url text, body text, at text)")
     return c
+
+
+def _error_text(e):
+    """The service's own error message from a JSON error body ({"error": "..."}), if any; max 200 chars."""
+    try:
+        body = e.read().decode("utf-8", "replace")
+        msg = json.loads(body).get("error")
+        return str(msg)[:200] if msg else None
+    except Exception:
+        return None
 
 
 def _key(url, body):
@@ -101,6 +111,10 @@ def fetch_json(url, params=None, data=None, ttl_hours=24, headers=None, redact=(
                 raw = r.read().decode("utf-8")
             break
         except urllib.error.HTTPError as e:
+            said = _error_text(e)
+            if said and ("run out of searches" in said or "Invalid API key" in said):
+                # quota or key problems: retrying only burns time; say what the service said
+                raise ToolError("no_quota" if "run out" in said else "no_key", f"{host}: {said}", host)
             if e.code == 404:
                 raise ToolError("not_found", f"404 from {host}", host)
             if e.code in (429, 502, 503, 504) and attempt < 2:
@@ -109,7 +123,7 @@ def fetch_json(url, params=None, data=None, ttl_hours=24, headers=None, redact=(
                 time.sleep(min(wait_s, 20)); delay *= 2
                 continue
             kind = "rate_limited" if e.code == 429 else "http_error"
-            raise ToolError(kind, f"HTTP {e.code} from {host}", host)
+            raise ToolError(kind, f"HTTP {e.code} from {host}" + (f": {said}" if said else ""), host)
         except (urllib.error.URLError, TimeoutError) as e:
             if attempt < 2:
                 time.sleep(delay); delay *= 2

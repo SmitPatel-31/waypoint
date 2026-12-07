@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { TripInput } from "../types";
+import PlaceInput from "./PlaceInput";
 
 const INTERESTS = ["museums", "outdoors", "views", "history", "food", "nightlife", "shows", "shopping", "family"];
 
@@ -24,8 +25,8 @@ export default function TripForm({ busy, onSubmit }: { busy: boolean; onSubmit: 
   return (
     <form className="card form" onSubmit={(e) => { e.preventDefault(); onSubmit(t); }}>
       <div className="row">
-        <label className="grow">From <input required value={t.origin} onChange={(e) => set("origin", e.target.value)} /></label>
-        <label className="grow">To (city, state or country) <input required value={t.destination} onChange={(e) => set("destination", e.target.value)} /></label>
+        <PlaceInput label="From" value={t.origin} onChange={(v) => set("origin", v)} />
+        <PlaceInput label="To (city, state or country)" value={t.destination} onChange={(v) => set("destination", v)} />
         <label>Start <input type="date" required value={t.start_date} onChange={(e) => set("start_date", e.target.value)} /></label>
         <label>End <input type="date" required value={t.end_date} onChange={(e) => set("end_date", e.target.value)} /></label>
       </div>

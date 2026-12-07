@@ -149,9 +149,30 @@ def gather(trip_in: dict, today: date | None = None) -> dict:
         om = o["match"]
         a, b = (om["lat"], om["lon"]), (dm["lat"], dm["lon"])
         fe = flights.flight_estimate(a, b)
-        transport.append({"mode": "flight", "door_to_door_h": fe["door_to_door_h"], "distance_km": fe["distance_km"],
-                          "time_basis": fe["basis"], "sensible": fe["sensible"],
-                          "price": {"status": "unavailable", "reason": "no keyless fare source; check an airline or fare search"}})
+        fl = {"mode": "flight", "door_to_door_h": fe["door_to_door_h"], "distance_km": fe["distance_km"],
+              "time_basis": fe["basis"], "sensible": fe["sensible"],
+              "price": {"status": "unavailable", "reason": "no fare source; check an airline or fare search"}}
+        fr = attempt("flight fares", lambda: flights.fares(a, b, start, end, trip["travelers"], today)) if fe["sensible"] else None
+        if fr:
+            best = fr["options"][0]
+            party = best["price"] if flights.PRICE_IS_PARTY_TOTAL else best["price"] * trip["travelers"]
+            fl.update({"fares": fr["options"], "departure_airports": fr["departure_airports"],
+                       "arrival_airports": fr["arrival_airports"], "price_insights": fr["price_insights"],
+                       "google_flights_url": fr["google_flights_url"], "source": fr["source"], "url": fr["url"],
+                       "retrieved_on": fr["retrieved_on"], "retrieved_at": fr["retrieved_at"]})
+            if best["total_minutes"]:
+                fl["door_to_door_h"] = round(best["total_minutes"] / 60 + 2.0, 1)
+                fl["time_basis"] = "cheapest fare's outbound flight time (Google Flights) + 2 h airports"
+            fl["price"] = {"status": "ok", "usd": round(party, 2),
+                           "basis": (f"cheapest round-trip economy fare {best['from']}→{best['to']} "
+                                     f"({', '.join(best['airlines']) or 'airline not given'}, {best['stops']} stop(s)), "
+                                     + (f"${best['price']:.2f} for {trip['travelers']} adult(s)" if flights.PRICE_IS_PARTY_TOTAL
+                                        else f"${best['price']:.2f} x {trip['travelers']} adult(s)")
+                                     + ("" if flights.PRICE_IS_PARTY_TOTAL is not None else
+                                        " (NOT YET CHECKED whether Google's price is per adult or for all; counted per adult)")
+                                     + f"; Google Flights price at {fr['retrieved_at']} UTC, changes often")}
+            sources.append({"what": "flight fares", "source": fr["source"], "url": fr["url"], "retrieved_on": fr["retrieved_on"]})
+        transport.append(fl)
         r = attempt("driving route", lambda: route.drive(a, b))
         if r:
             asm = trip["assumptions"]

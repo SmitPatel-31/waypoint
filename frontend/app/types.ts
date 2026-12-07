@@ -34,6 +34,16 @@ export type TransportOption = {
   mode: string; door_to_door_h: number | null; distance_km?: number; drive_days_each_way?: number;
   time_basis?: string; sensible?: boolean; note?: string; source?: string; url?: string; retrieved_on?: string;
   price: { status: string; usd?: number; basis?: string; reason?: string; assumption?: boolean };
+  fares?: Fare[]; departure_airports?: Airport[]; arrival_airports?: Airport[];
+  price_insights?: { lowest_price?: number; price_level?: string; typical_price_range?: number[] };
+  google_flights_url?: string; retrieved_at?: string;
+};
+export type Airport = { iata: string; name: string; city: string; country: string; km: number };
+export type Fare = {
+  price: number; group: string; airlines: string[]; stops: number; total_minutes: number | null;
+  depart: string; arrive: string; from: string; to: string;
+  legs: { airline: string; flight_number: string; from: string; depart: string; to: string; arrive: string; minutes: number }[];
+  layovers: { airport: string; minutes: number; overnight: boolean }[];
 };
 export type WeatherDay = { date: string; observed_date: string | null; tmax_c: number | null; tmin_c: number | null;
   precip_mm: number | null; precip_prob_pct: number | null };

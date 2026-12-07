@@ -81,3 +81,15 @@ summary { cursor: pointer; }
 table.wx td { font-size: 13px; }
 .notes li { padding: 2px 0; }
 @media (max-width: 860px) { .dayflex { flex-direction: column; } .options { grid-template-columns: 1fr; } }
+
+/* type-ahead */
+.place { position: relative; }
+.suggest { position: absolute; z-index: 20; top: 100%; left: 0; right: 0; margin: 2px 0 0; padding: 4px 0; list-style: none;
+  background: var(--card, #fff); border: 1px solid var(--line, #d0d4da); border-radius: 8px; box-shadow: 0 6px 18px rgb(0 0 0 / .12); }
+.suggest li { display: flex; flex-direction: column; gap: 1px; padding: 6px 10px; cursor: pointer; font-weight: 400; }
+.suggest li.active, .suggest li:hover { background: var(--hover, #eef3fb); }
+/* fares */
+.fares { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
+.fares li { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; padding: 6px 0; border-top: 1px solid var(--line, #e3e6ea); }
+.fares li > .muted { grid-column: 1 / -1; }
+.big-ish { font-weight: 600; }

@@ -57,7 +57,7 @@ def health():
     from .config import claude_available, load_env
     load_env()
     return {"ok": True, "claude": claude_available(),
-            "optional_keys": {k: bool(os.environ.get(k)) for k in ("TICKETMASTER_API_KEY", "GSA_API_KEY")},
+            "optional_keys": {k: bool(os.environ.get(k)) for k in ("TICKETMASTER_API_KEY", "GSA_API_KEY", "SERPAPI_KEY")},
             "demo_fixture_mode": "POST /api/plan (synthetic Boston-LA)", "live_mode": "POST /api/trips"}
 
 
@@ -153,6 +153,19 @@ class LiveTripIn(BaseModel):
 class LiveEditIn(BaseModel):
     day: int
     request: str
+
+
+@app.get("/api/suggest")
+def live_suggest(q: str = ""):
+    """Type-ahead for the From/To fields (Open-Meteo geocoding, keyless) with each place's nearest airports."""
+    from .providers import airports, geo
+    try:
+        items = geo.suggest(q)
+    except _ToolError as e:
+        return {"items": [], "error": e.as_dict()}
+    for it in items:
+        it["airports"] = [a["iata"] for a in airports.nearest(it.pop("lat"), it.pop("lon"))]
+    return {"items": items, "source": "Open-Meteo geocoding (GeoNames); airports: OurAirports"}
 
 
 @app.post("/api/trips")

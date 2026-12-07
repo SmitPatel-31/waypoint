@@ -30,6 +30,32 @@ def geocode(query: str):
             "source": "Open-Meteo geocoding (GeoNames)", "url": f.url, "retrieved_on": f.retrieved_on}
 
 
+def suggest(prefix: str, limit=6):
+    """Places whose name starts with `prefix`, most populous first, for type-ahead. Each `value`
+    is written so geocode() picks that same place back ("Portland, OR", "Kyoto, Kyoto")."""
+    name = prefix.partition(",")[0].strip()
+    if len(name) < 2:
+        return []
+    f = fetch_json(URL, {"name": name, "count": 20, "language": "en", "format": "json"}, ttl_hours=24 * 30)
+    out, seen = [], set()
+    for r in sorted(f.data.get("results") or [], key=lambda r: -(r.get("population") or 0)):
+        st = US_STATES.get(r.get("admin1") or "") if r.get("country_code") == "US" else None
+        # US: "Name, ST". Elsewhere "Name, Country" for the country's most populous match (geocode picks
+        # that one back), else "Name, Region" to pin a smaller namesake.
+        value = f"{r['name']}, {st or r.get('country') or ''}".rstrip(", ")
+        if value in seen and not st and r.get("admin1"):
+            value = f"{r['name']}, {r['admin1']}"
+        if value in seen:
+            continue
+        seen.add(value)
+        label = ", ".join(x for x in (r["name"], r.get("admin1"), r.get("country")) if x)
+        out.append({"value": value, "label": label, "country_code": r.get("country_code"),
+                    "population": r.get("population"), "lat": r["latitude"], "lon": r["longitude"]})
+        if len(out) >= limit:
+            break
+    return out
+
+
 US_STATES = {"Alabama": "AL", "Alaska": "AK", "Arizona": "AZ", "Arkansas": "AR", "California": "CA", "Colorado": "CO",
              "Connecticut": "CT", "Delaware": "DE", "District of Columbia": "DC", "Florida": "FL", "Georgia": "GA",
              "Hawaii": "HI", "Idaho": "ID", "Illinois": "IL", "Indiana": "IN", "Iowa": "IA", "Kansas": "KS",

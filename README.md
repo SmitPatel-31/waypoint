@@ -67,11 +67,12 @@ The Next.js page (http://localhost:3000) uses these same endpoints: plan form, t
 | Currency | ECB reference rates via Frankfurter | Dated rate written into each converted price |
 | US lodging fallback | GSA per diem (DEMO_KEY or `GSA_API_KEY`) | Labeled ESTIMATE |
 | Events | Ticketmaster Discovery (needs `TICKETMASTER_API_KEY`) | Without a key: "unavailable" |
-| Flights | none | Fare unavailable; time is a great-circle estimate |
+| Flights | SerpApi Google Flights (needs `SERPAPI_KEY`, free tier) + OurAirports nearest airports | Without a key: fare unavailable, time is a great-circle estimate. Search only, never books |
+| City type-ahead | Open-Meteo geocoding (`GET /api/suggest?q=`) | Shows each place's nearest airports |
 | Planner/editor | Claude `claude-opus-5-5` (needs credentials) | Otherwise the rules planner; "relaxed" edits only |
 
 ## What ran (2026-12-07, in Smit's session, run by Claude)
-- `python -m unittest discover -s tests` in `backend/`: 52 tests OK (27 contract + 25 backend). The Claude
+- `python -m unittest discover -s tests` in `backend/`: 55 tests OK (27 contract + 28 backend). The Claude
   loop tests use a scripted fake client, so they check our loop, policy and budget, not real model behavior.
 - Live `gather` + rules planner, returning plans with sourced places: Boston→Los Angeles, Boston→New York City,
   Boston→Kyoto, Chicago→Austin, Seattle→Portland (Oregon), Boston→Portland (Maine), Boston→Paris,
@@ -91,7 +92,7 @@ The Next.js page (http://localhost:3000) uses these same endpoints: plan form, t
 ## What did not run / is not built
 - Claude has run live only twice so far: one plan and one edit, both for Kyoto (see FRICTIONAL.md, 2026-12-07).
   There is no eval set yet, so no claim about how often it succeeds.
-- No fares (no keyless source). No events without a Ticketmaster key. Train/bus has no data.
+- Fares not yet checked live: the SerpApi code is tested only on a SYNTHETIC response. No events without a Ticketmaster key. Train/bus has no data.
 - Travel time between stops is an estimate, not routed. Many Wikivoyage listings lack hours or prices;
   they show as unknown or unavailable.
 - State is in memory; Postgres, MCP servers, AWS and CI are not built.

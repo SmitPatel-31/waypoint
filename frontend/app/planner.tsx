@@ -5,7 +5,7 @@ import BeforeYouGo from "./components/BeforeYouGo";
 import Brand from "./components/Brand";
 import BudgetPanel from "./components/BudgetPanel";
 import GatePanel from "./components/GatePanel";
-import Itinerary, { DayNav } from "./components/Itinerary";
+import Itinerary, { DayNav, SILENT } from "./components/Itinerary";
 import Transport from "./components/Transport";
 import TripForm from "./components/TripForm";
 import { api, usd } from "./lib";
@@ -91,7 +91,7 @@ export default function Planner() {
     } catch (e) { setToast({ text: String(e).replace(/^Error: /, ""), err: true }); } finally { setBusy(null); }
   }
 
-  const warnings = view ? view.issues.filter((i) => i.level === "warning") : [];
+  const warnings = view ? view.issues.filter((i) => i.level === "warning" && !SILENT.has(i.code)) : [];
   const errors = view ? view.issues.filter((i) => i.level === "error") : [];
   const stops = view ? view.plan.days.reduce((n, d) => n + d.blocks.length, 0) : 0;
   const fare = view?.transport_options.find((o) => o.mode === view.plan.transport.mode)?.price;

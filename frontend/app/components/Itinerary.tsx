@@ -2,10 +2,13 @@ import type { Block, Issue, Plan } from "../types";
 import { hoursText, isHours, isPrice, usd, weekday } from "../lib";
 import DayMap from "./DayMap";
 
+// Unknown prices and opening hours are not mentioned on the schedule (Smit, 2026-12-10); the budget still says what is not counted.
+export const SILENT = new Set(["price_unavailable", "hours_unknown"]);
+
 export function BlockRow({ b, plan, mark, issues = [], n }: { b: Block; plan: Plan; mark?: "added" | "removed" | "modified"; issues?: Issue[]; n?: number }) {
   const price = plan.facts[b.cost_fact];
   const hours = plan.facts[b.hours_fact];
-  const mine = issues.filter((i) => i.where === b.id);
+  const mine = issues.filter((i) => i.where === b.id && !SILENT.has(i.code));
   const k = b.kind ?? "see";
   const priced = isPrice(price) && price.status === "ok";
   const hUnknown = isHours(hours) && hours.status === "unknown";
@@ -27,8 +30,8 @@ export function BlockRow({ b, plan, mark, issues = [], n }: { b: Block; plan: Pl
         </div>
         {b.summary && <p className="stop-sum">{b.summary.split(" Why it is in the plan:")[0]}</p>}
         <div className="facts">
-          <span className={`fact ${priced ? "" : "na"}`}>{priced ? usd(price.amount) : "price unavailable"}</span>
-          <span className={`fact ${hUnknown ? "na" : ""}`}>{b.start}–{b.end} · open {hoursText(isHours(hours) ? hours : undefined)}</span>
+          {priced && <span className="fact">{usd(price.amount)}</span>}
+          <span className="fact">{b.start}–{b.end}{isHours(hours) && !hUnknown ? ` · open ${hoursText(hours)}` : ""}</span>
           {b.area && <span className="fact">{b.area}</span>}
         </div>
         {quotes.length > 0 && (

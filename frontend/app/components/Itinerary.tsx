@@ -1,7 +1,6 @@
 import type { Block, Issue, Plan } from "../types";
 import { hoursText, isHours, isPrice, usd, weekday } from "../lib";
 import DayMap from "./DayMap";
-import SourceTag from "./SourceTag";
 
 export function BlockRow({ b, plan, mark, issues = [], n }: { b: Block; plan: Plan; mark?: "added" | "removed" | "modified"; issues?: Issue[]; n?: number }) {
   const price = plan.facts[b.cost_fact];
@@ -26,15 +25,14 @@ export function BlockRow({ b, plan, mark, issues = [], n }: { b: Block; plan: Pl
           {b.fixed && <span className="pill dark" style={{ height: 22 }}>fixed</span>}
           {mark && <span className={`mark ${mark}`}>{mark}</span>}
         </div>
-        {b.summary && <p className="stop-sum">{b.summary}</p>}
+        {b.summary && <p className="stop-sum">{b.summary.split(" Why it is in the plan:")[0]}</p>}
         <div className="facts">
           <span className={`fact ${priced ? "" : "na"}`}>{priced ? usd(price.amount) : "price unavailable"}</span>
           <span className={`fact ${hUnknown ? "na" : ""}`}>{b.start}–{b.end} · open {hoursText(isHours(hours) ? hours : undefined)}</span>
           {b.area && <span className="fact">{b.area}</span>}
-          <SourceTag fact={price} />
         </div>
         {quotes.length > 0 && (
-          <details className="evidence"><summary>Evidence from the source</summary>
+          <details className="evidence"><summary>More details</summary>
             {quotes.map((q, i) => <div key={i} className="q">{q}</div>)}
           </details>
         )}

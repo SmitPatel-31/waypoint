@@ -6,7 +6,6 @@ import Brand from "./components/Brand";
 import BudgetPanel from "./components/BudgetPanel";
 import GatePanel from "./components/GatePanel";
 import Itinerary, { DayNav } from "./components/Itinerary";
-import Sources from "./components/Sources";
 import Transport from "./components/Transport";
 import TripForm from "./components/TripForm";
 import { api, usd } from "./lib";
@@ -195,7 +194,6 @@ export default function Planner() {
                 <BeforeYouGo b={view.before_you_go} />
               </section>
 
-              <section className="section"><Sources sources={view.sources} errors={view.errors} runs={view.runs} /></section>
             </div>
 
             <aside className="side">

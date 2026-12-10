@@ -73,7 +73,7 @@ export default function Transport({ options, chosen }: { options: TransportOptio
           <div className="offers">{shown.map(({ f, i }) => <Offer key={i} f={f} chosen={i === pick && chosen === "flight"} />)}</div>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginTop: 10 }}>
             <span className="muted xs">
-              Google Flights via SerpApi · {fl.retrieved_at?.replace("T", " ").slice(0, 16)} UTC · searched {fl.departure_airports?.map((a) => a.iata).join("/")} → {fl.arrival_airports?.map((a) => a.iata).join("/")} · prices change often
+              Searched {fl.departure_airports?.map((a) => a.iata).join("/")} → {fl.arrival_airports?.map((a) => a.iata).join("/")} · prices change often
             </span>
             <span style={{ display: "flex", gap: 12 }}>
               {fares.length > 3 && <button className="link-btn" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${fares.length} fares`}</button>}

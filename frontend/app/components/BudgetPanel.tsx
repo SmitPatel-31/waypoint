@@ -42,7 +42,7 @@ export default function BudgetPanel({ budget, plan }: { budget: Budget; plan: Pl
           <span className="small"><b>{budget.unpriced.length} item{budget.unpriced.length > 1 ? "s" : ""} without a listed price</b> are not in this total. Nothing is guessed.</span>
         </div>
       )}
-      <button className="link-btn" style={{ marginTop: 12 }} onClick={() => setOpen(!open)}>{open ? "Hide the arithmetic" : "Show every line and its source"}</button>
+      <button className="link-btn" style={{ marginTop: 12 }} onClick={() => setOpen(!open)}>{open ? "Hide the arithmetic" : "Show every line"}</button>
       {open && (
         <div className="lines">
           {budget.all_lines.map((l, i) => {
@@ -52,8 +52,7 @@ export default function BudgetPanel({ budget, plan }: { budget: Budget; plan: Pl
                 <span>{l.label}{l.unit ? <span className="muted"> ({l.unit})</span> : null}</span>
                 <span className={`l-amt ${l.status === "ok" ? "" : "warn"}`}>{l.status === "ok" ? usd(l.amount) : l.status}</span>
                 {isPrice(f) && (
-                  <span className="l-basis">{f.assumption ? "Your assumption · " : f.estimate ? "Estimate · " : ""}{f.basis} ·{" "}
-                    {f.url ? <a href={f.url} target="_blank" rel="noreferrer">{f.source}</a> : f.source} · {f.retrieved_on}</span>
+                  <span className="l-basis">{f.assumption ? "Your assumption · " : f.estimate ? "Estimate · " : ""}{f.basis}</span>
                 )}
               </div>
             );

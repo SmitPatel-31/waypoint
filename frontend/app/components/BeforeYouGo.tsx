@@ -31,7 +31,6 @@ export default function BeforeYouGo({ b }: { b: B }) {
                 </div>
               ))}
             </div>
-            <p className="xs muted" style={{ marginTop: 8 }}><a href={w.url} target="_blank" rel="noreferrer">{w.source}</a> · retrieved {w.retrieved_on}</p>
           </>
         ) : <p className="warn small">Weather unavailable.</p>}
       </div>
@@ -47,14 +46,14 @@ export default function BeforeYouGo({ b }: { b: B }) {
         {b.advance_bookings.length === 0 ? <p className="muted small">No planned stop mentions reservations in its guide listing. That is not proof none are needed.</p> : (
           <ul>{b.advance_bookings.map((x, i) => (
             <li key={i} className="passage"><b className="small">Day {x.day} · {x.place}</b>
-              <p>“{x.quote}” — <a href={x.url} target="_blank" rel="noreferrer">{x.source}</a></p></li>
+              <p>“{x.quote}”</p></li>
           ))}</ul>
         )}
         <h3 style={{ marginTop: 16 }}>Getting around</h3>
         {b.local_transport.length === 0 ? <p className="muted small">The guide had no matching passage.</p> :
           [...b.local_transport, ...b.stay_safe.map((p) => ({ ...p, heading: `Stay safe: ${p.heading}` }))].map((p, i) => (
             <details key={i} className="passage"><summary>{p.heading} <span className="muted xs" style={{ fontWeight: 400 }}>· {p.page}, rev {p.revid}</span></summary>
-              <p>{p.text}</p><a className="xs" href={p.url} target="_blank" rel="noreferrer">Wikivoyage · {p.retrieved_on} ↗</a></details>
+              <p>{p.text}</p></details>
           ))}
       </div>
 

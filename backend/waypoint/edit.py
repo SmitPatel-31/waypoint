@@ -1,5 +1,6 @@
 """Check that an edit to one day leaves everything else intact."""
 from .diff import diff_plans
+from .budget import compute
 from .validator import validate, _issue
 
 
@@ -39,4 +40,11 @@ def check_edit(old, new, target_day, trip):
             if hit is None or hit[0] != day["day"] or hit[1] != b:
                 issues.append(_issue("fixed_block_changed", "error", b["id"], "fixed blocks may not move or be removed"))
 
-    return issues + validate(new, trip)
+    after = validate(new, trip)
+    # An edit cannot be blamed for a budget the trip already broke: over budget is an error only if the edit raised the total.
+    before_total, after_total = compute(old, trip)["total"], compute(new, trip)["total"]
+    for i in after:
+        if i["code"] == "over_budget" and after_total <= before_total:
+            i["level"] = "warning"
+            i["detail"] = f"trip was already over budget before this edit (${before_total:.2f} -> ${after_total:.2f})"
+    return issues + after

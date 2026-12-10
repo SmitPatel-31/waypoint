@@ -233,7 +233,7 @@ class ClaudeLoop(unittest.TestCase):
                 self.assertEqual("fallbacks" in call, has_fallback, model)
                 self.assertEqual(a.usage["model"], model or "claude-haiku-5-5")
 
-    def test_notable_event_that_fits_is_sent_back_once(self):
+    def test_notable_event_that_fits_is_sent_back_twice(self):
         from waypoint.claude_agent import Agent
         data = synthetic_data()
         ev = dict(data["places"][0], id="p-ev", kind="event", name="Lantern Festival", event_time="17:00", price=None,
@@ -245,15 +245,28 @@ class ClaudeLoop(unittest.TestCase):
             {"place_id": "p-ev", "slot": "event", "start": "17:00", "end": "19:00"},
             {"place_id": "p-e2", "slot": "dinner", "start": "19:30", "end": "21:00"}]}, GOOD_DAYS[1]]
         sub = lambda i, days: resp(tool_use(i, "submit_plan", {"days": days, "lodging_id": "p-h"}))
-        # skipped once -> sent back with the error; skipped again -> accepted, the miss kept as a warning
-        a = Agent(data, client=FakeClient([sub(1, GOOD_DAYS), sub(2, GOOD_DAYS)]), max_steps=3)
+        # skipped -> sent back twice; skipped a third time -> accepted, the miss kept as a warning
+        a = Agent(data, client=FakeClient([sub(1, GOOD_DAYS), sub(2, GOOD_DAYS), sub(3, GOOD_DAYS)]), max_steps=4)
         self.assertEqual(a.plan()["status"], "done")
-        self.assertEqual([t["status"] for t in a.trace], ["rejected_submission", "accepted"])
+        self.assertEqual([t["status"] for t in a.trace], ["rejected_submission", "rejected_submission", "accepted"])
         self.assertIn("notable_event_missing", [e["code"] for e in a.trace[0]["errors"]])
         # scheduled -> accepted on the first submission
         a = Agent(data, client=FakeClient([sub(1, with_event)]), max_steps=2)
         self.assertEqual(a.plan()["status"], "done")
         self.assertEqual([t["status"] for t in a.trace], ["accepted"])
+
+    def test_over_budget_is_accepted_only_when_transport_and_lodging_alone_exceed_it(self):
+        from waypoint.claude_agent import Agent
+        sub = lambda: resp(tool_use(1, "submit_plan", {"days": GOOD_DAYS, "lodging_id": "p-h"}))
+        data = synthetic_data()
+        data["trip"]["budget"]["amount"] = 150.0  # drive $80 + hotel $120 already exceed it: unfixable by stops
+        a = Agent(data, client=FakeClient([sub()]), max_steps=2)
+        self.assertEqual(a.plan()["status"], "done")
+        data = synthetic_data()
+        data["trip"]["budget"]["amount"] = 250.0  # fixed $200 fits; the stops push it over: the agent must fix it
+        a = Agent(data, client=FakeClient([sub(), sub()]), max_steps=2)
+        self.assertEqual(a.plan()["status"], "budget_exhausted")
+        self.assertIn("over_budget", [e["code"] for e in a.trace[0]["errors"]])
 
     def test_saying_done_without_submitting_is_not_done(self):
         from waypoint.claude_agent import Agent
@@ -444,4 +457,31 @@ class ControlledFailure(unittest.TestCase):
             r = self.trips.decide_gate(g["gate_id"], "approve", g["sha256"], "test")
         self.assertEqual(r["decision"]["status"], "blocked_by_checks")
         self.assertEqual(t["version"], 1)
+
+    def test_edit_of_an_already_over_budget_trip_is_not_blocked_unless_it_costs_more(self):
+        import copy
+        from waypoint.edit import check_edit
+        t = self.trips.TRIPS["cf"]
+        trip = copy.deepcopy(t["data"]["trip"])
+        trip["budget"]["amount"] = 10.0  # the base plan is far over budget already
+        cheaper = copy.deepcopy(t["plan"])
+        cheaper["days"][0]["blocks"] = cheaper["days"][0]["blocks"][:1]
+        codes = {(i["code"], i["level"]) for i in check_edit(t["plan"], cheaper, 1, trip)}
+        self.assertIn(("over_budget", "warning"), codes)
+        self.assertNotIn(("over_budget", "error"), codes)
+
+
+class DriveRoute(unittest.TestCase):
+    def test_a_road_shorter_than_the_straight_line_is_rejected(self):
+        from unittest import mock
+        from waypoint.net import ToolError
+        from waypoint.providers import route
+        fake = lambda km: NS(data={"code": "Ok", "routes": [{"distance": km * 1000, "duration": 3600}]},
+                             url="u", retrieved_on="2026-12-10")
+        boston, lisbon, nyc = (42.36, -71.06), (38.72, -9.14), (40.71, -74.01)
+        with mock.patch.object(route, "fetch_json", return_value=fake(41)):  # what the demo server really returned
+            with self.assertRaises(ToolError):
+                route.drive(boston, lisbon)
+        with mock.patch.object(route, "fetch_json", return_value=fake(344)):
+            self.assertEqual(route.drive(boston, nyc)["distance_km"], 344.0)
 

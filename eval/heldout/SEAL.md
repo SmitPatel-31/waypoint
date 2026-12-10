@@ -8,3 +8,8 @@ Check: `shasum -a 256 eval/heldout/cases.json` must print the hash above. If it 
 
 Limits, stated plainly: Claude wrote these cases (Smit's roadmap had Smit sealing a set on 2026-12-07; that did not happen).
 The planner had already been tuned on Kyoto, Boston→LA and other dev cities, but on none of these four.
+
+Run log: checked the hash, then ran once on 2026-12-10 (`results/2026-12-10T1714Z.*`). That run exposed failure F13
+(impossible drive route); the code was fixed afterwards and the held-out numbers were not re-run. The
+`results/post-fix-check-*` file is a rules-only check of the fix, not a held-out result.
+

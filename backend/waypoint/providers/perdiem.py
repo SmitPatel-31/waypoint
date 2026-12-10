@@ -7,7 +7,7 @@ from ..net import ToolError, fetch_json
 
 
 def us_rates(city: str, state_code: str, year: int, month: int):
-    key = os.environ.get("GSA_API_KEY", "DEMO_KEY")
+    key = os.environ.get("GSA_API_KEY") or "DEMO_KEY"  # an empty line in .env must not mean "no key"
     f = fetch_json(f"https://api.gsa.gov/travel/perdiem/v2/rates/city/{urllib.parse.quote(city)}/state/{state_code}/year/{year}",
                    {"api_key": key}, ttl_hours=24 * 30, redact=("api_key",))
     rates = (f.data.get("rates") or [{}])[0].get("rate") or []

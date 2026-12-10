@@ -105,13 +105,24 @@ without API cost). Trips live in memory; `http://localhost:3000/?trip=<id>` reop
   honored; a failed district page is recorded and the plan continues); OSRM has no route Boston→Kyoto
   (recorded; flight only).
 
+## What ran on 2026-12-10 (run by Claude in Smit's session)
+- `cd backend && .venv/bin/python -m unittest discover -s tests`: all suites OK (contract, backend, MCP stdio tests).
+- Eval (Haiku 5.5, `eval/README.md`): on 10 trips, the agent and the rules planner never used a place or price that is
+  not in the sources; the one-shot baseline did on 3. Held-out, run once: agent 4/4 plans with 0 check errors,
+  baseline 3/4, rules 3/4 (one over budget). Every edit in every system changed only the requested day. Total ≈ $0.32.
+- The eval found 5 bugs, now fixed with tests (eval/failures F9-F13), one of them only on the held-out set: the
+  routing server's impossible "drive" Boston→Lisbon.
+- Clean-clone self-test (STRANGER-RUN.md): tests and a no-key plan pass from a fresh clone after one fix.
+- MCP servers answered live calls and are connected to Claude Code on Smit's machine.
+
 ## What did not run / is not built
-- Claude has run live only twice so far: one plan and one edit, both for Kyoto (see FRICTIONAL.md, 2026-12-07).
-  There is no eval set yet, so no claim about how often it succeeds.
-- Fares checked live once (Boston→Kyoto, see FRICTIONAL.md); return-flight times are not looked up. Google lists mostly the coming weeks, so trips further out often show no events. Train/bus has no data.
-- Travel time between stops is an estimate, not routed. Many Wikivoyage listings lack hours or prices;
-  they show as unknown or unavailable.
-- State is in memory; Postgres, MCP servers, AWS and CI are not built.
+- No stranger has run it yet; no demo recorded; Smit has not yet triggered the controlled failure on purpose.
+- Docker images were never built (daemon off); the GitHub Actions workflow has not run on GitHub; no AWS deploy.
+- 10 eval trips is a small sample; the held-out set had no notable events, and Claude, not Smit, wrote the cases.
+- Return-flight times are not looked up. Google lists mostly the coming weeks, so trips further out often show no
+  events. Train/bus has no data. Travel time between stops is an estimate, not routed. Many Wikivoyage listings lack
+  hours or prices; they show as unknown or unavailable. Open failure cases: eval/failures/README.md.
+- Trips and pending approvals are in memory and are lost when the backend restarts.
 
 ## Where the agentic parts live
 | Part | Where | Status |

@@ -16,6 +16,7 @@ import os
 import re
 from datetime import date
 
+from .budget import compute
 from .edit import check_edit
 from .guide_search import search as guide_search
 from .planner import SLOTS, build_plan, choose_mode, day_window, event_block, replace_day, trip_dates
@@ -211,13 +212,13 @@ class Agent:
         n = len(self.dates)
 
         # Notable events that fit a day's window must be scheduled (same rule as the rules planner).
-        # Enforced once: if the model resubmits without one, the plan is accepted and the miss stays a warning.
+        # Sent back up to twice; after that the plan is accepted and the miss stays a visible warning.
         fitting = {}
         for i, d in enumerate(self.dates):
             ev = event_block(data, d, day_window(data, i, n, mode), set(fitting))
             if ev:
                 fitting[ev["place_id"]] = (i + 1, ev["start"], ev["end"])
-        reminded = {"done": False}
+        reminded = {"count": 0}
 
         def on_submit(inp):
             shape = self._check_shape(inp["days"], n)
@@ -226,17 +227,23 @@ class Agent:
             p = build_plan(data, {"days": inp["days"], "lodging_id": inp.get("lodging_id"), "transport_mode": mode}, "claude")
             issues = validate(p, trip)
             used = {b["place_id"] for d in inp["days"] for b in d["blocks"]}
-            missing = [{"code": "notable_event_missing", "level": "error" if not reminded["done"] else "warning",
+            missing = [{"code": "notable_event_missing", "level": "error" if reminded["count"] < 2 else "warning",
                         "where": pid, "detail": f"notable event fits day {day} {s_}-{e_}; schedule it then, moving that day "
                                                 f"to the event's area, unless it truly cannot fit"}
                        for pid, (day, s_, e_) in fitting.items() if pid not in used]
             issues += missing
-            errs = [i for i in issues if i["level"] == "error"]
             if missing:
-                reminded["done"] = True
+                reminded["count"] += 1
+            # Over budget is unfixable by choosing stops when round-trip transport + lodging alone exceed it:
+            # accept the plan and keep the issue visible to the traveler instead of looping until the step budget.
+            b = compute(p, trip)
+            fixed = sum(l["amount"] for l in b["lines"] if l["label"].startswith(("Transport", "Lodging")))
+            for i in issues:
+                if i["code"] == "over_budget" and fixed > b["budget"]:
+                    i["level"] = "warning"
+            errs = [i for i in issues if i["level"] == "error"]
             if errs:
                 return False, {"errors": errs}, None
-            from .budget import compute
             return True, {"accepted": True, "warnings": len(issues), "known_total_usd": compute(p, trip)["total"]}, p
 
         areas = {}

@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   description: "Trip planner you can edit one day at a time",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${caveat.variable}`}>
       <body>{children}</body>

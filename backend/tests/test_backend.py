@@ -485,3 +485,47 @@ class DriveRoute(unittest.TestCase):
         with mock.patch.object(route, "fetch_json", return_value=fake(344)):
             self.assertEqual(route.drive(boston, nyc)["distance_km"], 344.0)
 
+
+HOTELS_SAMPLE = {"properties": [  # SYNTHETIC, in the shape SerpApi's google_hotels engine returned live on 2026-12-10
+    {"name": "Cheap Capsule", "type": "hotel", "property_token": "a", "rate_per_night": {"extracted_lowest": 30},
+     "total_rate": {"extracted_lowest": 90}, "gps_coordinates": {"latitude": 34.1003, "longitude": -118.3003},
+     "overall_rating": 3.6, "reviews": 900, "extracted_hotel_class": 2},
+    {"name": "Good Near", "type": "hotel", "property_token": "b", "rate_per_night": {"extracted_lowest": 120},
+     "total_rate": {"extracted_lowest": 360}, "gps_coordinates": {"latitude": 34.1004, "longitude": -118.3004},
+     "overall_rating": 4.5, "reviews": 800, "extracted_hotel_class": 4, "images": [{"thumbnail": "t.jpg"}]},
+    {"name": "Good Far", "type": "hotel", "property_token": "c", "rate_per_night": {"extracted_lowest": 80},
+     "total_rate": {"extracted_lowest": 240}, "gps_coordinates": {"latitude": 34.30, "longitude": -118.50},
+     "overall_rating": 4.6, "reviews": 500, "extracted_hotel_class": 4},
+    {"name": "No Price", "type": "hotel", "property_token": "d", "gps_coordinates": {"latitude": 34.1, "longitude": -118.3}},
+]}
+
+
+class Hotels(unittest.TestCase):
+    def test_parse_drops_unpriced_and_keeps_fields(self):
+        from waypoint.providers.hotels import parse_options
+        opts = parse_options(HOTELS_SAMPLE)
+        self.assertEqual([o["name"] for o in opts], ["Cheap Capsule", "Good Near", "Good Far"])
+        self.assertEqual(opts[1]["per_night"], 120.0)
+        self.assertEqual(opts[1]["image"], "t.jpg")
+
+    def test_plan_uses_the_rule_and_prices_rooms_times_nights(self):
+        from waypoint.budget import compute
+        from waypoint.planner import build_plan, rules_selection
+        from waypoint.providers.hotels import parse_options
+        data = synthetic_data()
+        data["hotels"] = {"options": parse_options(HOTELS_SAMPLE), "adults_per_room": 2, "source": "Google Hotels via SerpApi",
+                          "retrieved_on": "2026-12-10", "retrieved_at": "2026-12-10 12:00", "google_hotels_url": "g"}
+        plan = build_plan(data, rules_selection(data), "rules")
+        self.assertEqual(plan["lodging"]["name"], "Good Near")  # capsule: rated < 4; far one: > 3 km from the stops
+        self.assertIn("cheapest of those", plan["facts"]["f-lodging"]["basis"])
+        line = next(l for l in compute(plan, data["trip"])["lines"] if l["label"].startswith("Lodging"))
+        self.assertEqual(line["amount"], 120.0 * 1 * plan["lodging"]["nights"])  # 2 travelers -> 1 room
+
+    def test_no_key_is_unavailable_not_guessed(self):
+        from unittest import mock
+        from waypoint.net import ToolError
+        from waypoint.providers import hotels
+        with mock.patch.dict(os.environ, {"SERPAPI_KEY": ""}):
+            with self.assertRaises(ToolError):
+                hotels.search("Testville", date(2027, 3, 8), date(2027, 3, 9), 2)
+

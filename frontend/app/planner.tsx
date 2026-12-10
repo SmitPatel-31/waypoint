@@ -7,6 +7,7 @@ import BudgetPanel from "./components/BudgetPanel";
 import GatePanel from "./components/GatePanel";
 import Itinerary, { DayNav, SILENT } from "./components/Itinerary";
 import Transport from "./components/Transport";
+import Stay from "./components/Stay";
 import TripForm from "./components/TripForm";
 import { api, usd } from "./lib";
 import type { Health, Proposal, TripInput, TripView } from "./types";
@@ -181,6 +182,11 @@ export default function Planner() {
               <section className="section">
                 <div className="section-head"><h2>Getting there</h2><span className="muted small">round trip</span></div>
                 <Transport options={view.transport_options} chosen={view.plan.transport.mode} />
+              </section>
+
+              <section className="section">
+                <div className="section-head"><h2>Where you&apos;ll stay</h2><span className="muted small">{view.plan.lodging.nights} night{view.plan.lodging.nights === 1 ? "" : "s"}</span></div>
+                <Stay hotels={view.hotels} plan={view.plan} />
               </section>
 
               <section className="section">

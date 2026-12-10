@@ -63,7 +63,7 @@ def view(tid):
             "origin": d["origin"]["match"] if d["origin"] else None,
             "before_you_go": before_you_go.build(d, p), "sources": d["sources"], "errors": d["errors"],
             "history": t["history"], "runs": t["runs"], "claude_available": claude_available(),
-            "banner": d.get("banner")}
+            "banner": d.get("banner"), "hotels": d.get("hotels")}
 
 
 def propose_edit(tid, day, request, client=None, engine=None):

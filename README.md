@@ -84,6 +84,7 @@ without API cost). Trips live in memory; `http://localhost:3000/?trip=<id>` reop
 | Events | Google Events via SerpApi (`SERPAPI_KEY`), else Ticketmaster (`TICKETMASTER_API_KEY`) | Only events with their own Wikipedia article or named in the guide are scheduled (`notable.py`); the rest are listed |
 | Event notability | Wikipedia search API (keyless) | Exact title match; never classes, workshops or meetups |
 | Flights | SerpApi Google Flights (needs `SERPAPI_KEY`, free tier) + OurAirports nearest airports | Without a key: fare unavailable, time is a great-circle estimate. Search only, never books |
+| Hotels | SerpApi Google Hotels (same `SERPAPI_KEY`) | One search per trip; the stay is the cheapest 3-star+ hotel rated 4.0+ (50+ reviews) within 3 km of the planned stops, per night x rooms (2 adults per room). Without a key: a lodging listing from the guide. Search only, never books |
 | City type-ahead | Open-Meteo geocoding (`GET /api/suggest?q=`) | Shows each place's nearest airports |
 | Planner/editor | Claude `claude-haiku-5-5` by default; `WAYPOINT_MODEL` in backend/.env picks Sonnet/Opus (needs credentials) | Otherwise the rules planner; "relaxed" edits only |
 

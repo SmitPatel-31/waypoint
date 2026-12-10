@@ -72,12 +72,22 @@ export type TripInput = {
   pace: "relaxed" | "moderate" | "packed"; interests: string[]; transport_mode: "auto" | "flight" | "drive";
   mpg: number; gas_usd_per_gal: number;
 };
+export type Hotel = {
+  id: string; name: string; type: string; description?: string | null; per_night: number; total: number | null;
+  lat: number; lon: number; rating: number | null; reviews: number | null; stars: number | null;
+  location_rating?: number | null; image: string | null; link: string | null; check_in_time?: string | null;
+  check_out_time?: string | null; amenities: string[]; km_to_stops?: number;
+};
+export type Hotels = { options: Hotel[]; check_in: string; check_out: string; nights: number; adults_per_room: number;
+  google_hotels_url: string | null; retrieved_at: string };
+
 export type TripView = {
   trip_id: string; version: number; trip: TripInput & { budget: { amount: number; scope: string } };
   plan: Plan; budget: Budget; issues: Issue[]; transport_options: TransportOption[];
   destination: Place; origin: Place | null; before_you_go: BeforeYouGo; sources: Source[]; errors: ErrorRec[];
   history: Decision[]; runs: Run[]; claude_available: boolean;
   banner?: { url: string; page: string; artist: string; license: string; file: string } | null;
+  hotels?: Hotels | null;
 };
 export type Health = { ok: boolean; claude: boolean; optional_keys: Record<string, boolean> };
 export type DayDiff = {

@@ -144,6 +144,41 @@ def lodging_fact(data, place, rooms):
             "source": "none", "retrieved_on": date.today().isoformat()}
 
 
+def choose_hotel(data, days):
+    """A Google Hotels option, by a rule stated in the price basis: well rated (4.0+, 50+ reviews), within 3 km of
+    the planned stops, 3-star or better when there is one, then the cheapest per night."""
+    hot = data["hotels"]
+    opts = hot["options"]
+    pts = [(b["lat"], b["lon"]) for d in days for b in d["blocks"] if b.get("lat") is not None]
+    dm = (data.get("destination") or {}).get("match") or {}
+    center = (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)) if pts else (dm.get("lat"), dm.get("lon"))
+    why = []
+    pool = opts
+    well = [h for h in pool if (h["rating"] or 0) >= 4.0 and (h["reviews"] or 0) >= 50]
+    if well:
+        pool, _ = well, why.append("rated 4.0+ with 50+ reviews")
+    if center[0] is not None:
+        for h in opts:
+            h["km_to_stops"] = round(haversine_km(center, (h["lat"], h["lon"])), 1)
+        near = [h for h in pool if h["km_to_stops"] <= 3]
+        if near:
+            pool, _ = near, why.append("within 3 km of the planned stops" if pts else "within 3 km of the city centre")
+    starred = [h for h in pool if (h["stars"] or 0) >= 3]
+    if starred:
+        pool, _ = starred, why.append("3-star or better")
+    best = min(pool, key=lambda h: h["per_night"])
+    return best, ", ".join(why + ["cheapest of those"])
+
+
+def hotel_fact(data, h, rooms, why):
+    hot = data["hotels"]
+    return {"kind": "price", "currency": "USD", "amount": round(h["per_night"] * rooms, 2), "status": "ok",
+            "basis": f"Google Hotels: {h['name']} ${h['per_night']:.0f}/night for {hot['adults_per_room']} adult(s) "
+                     f"per room x {rooms} room(s), taxes and fees where Google lists them ({why}); price at "
+                     f"{hot['retrieved_at']} UTC, changes often; search only, not booked",
+            "source": hot["source"], "url": h.get("link") or hot.get("google_hotels_url"), "retrieved_on": hot["retrieved_on"]}
+
+
 # ---------- building ----------
 
 def build_day(data, day_sel, day_date, facts):
@@ -178,9 +213,14 @@ def build_plan(data, selection, engine):
     days = [build_day(data, ds, dates[ds["day"] - 1], facts) for ds in sorted(selection["days"], key=lambda d: d["day"])]
     used_areas = {b["area"] for d in days for b in d["blocks"]}
     by_id = {p["id"]: p for p in data["places"]}
-    lodge = by_id.get(selection.get("lodging_id")) if selection.get("lodging_id") else lodging_choice(data, used_areas)
     rooms = math.ceil(trip["travelers"] / 2)
-    facts["f-lodging"] = lodging_fact(data, lodge, rooms)
+    if (data.get("hotels") or {}).get("options"):
+        h, why = choose_hotel(data, days)
+        lodge = {"name": h["name"], "id": h["id"]}
+        facts["f-lodging"] = hotel_fact(data, h, rooms, why)
+    else:
+        lodge = by_id.get(selection.get("lodging_id")) if selection.get("lodging_id") else lodging_choice(data, used_areas)
+        facts["f-lodging"] = lodging_fact(data, lodge, rooms)
     arr = flight_arrival(data) if mode == "flight" else None
     # nights in a bed: from the landing date (not the trip start) to the last day
     nights = max(0, (dates[-1] - max(arr[0], dates[0])).days) if arr else max(0, len(dates) - 1)

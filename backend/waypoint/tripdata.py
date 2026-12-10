@@ -5,6 +5,7 @@ Every provider failure is recorded in `errors` and the trip continues without th
 """
 import hashlib
 import math
+import os
 from datetime import date, timedelta
 
 from .hours import parse_for_date
@@ -12,7 +13,7 @@ from .money import parse_price
 from .net import ToolError
 from . import notable
 from .providers import events as ev
-from .providers import flights, fx, geo, perdiem, route, weather, wikivoyage
+from .providers import flights, fx, geo, hotels, perdiem, route, weather, wikivoyage
 
 COUNTRY_CURRENCY = {"US": "USD", "JP": "JPY", "GB": "GBP", "CA": "CAD", "AU": "AUD", "IN": "INR", "MX": "MXN",
                     "CH": "CHF", "CN": "CNY", "KR": "KRW", "TH": "THB", "SG": "SGD", "NZ": "NZD"}
@@ -241,6 +242,19 @@ def gather(trip_in: dict, today: date | None = None) -> dict:
         transport.append({"mode": "train/bus", "price": {"status": "unavailable", "reason": "no keyless train or bus source"},
                           "door_to_door_h": None, "note": "see the guide's 'By train' / 'By bus' sections"})
 
+    # Hotels (Google Hotels via SerpApi): check in on the landing day when the trip flies, else the first day.
+    hot = None
+    if os.environ.get("SERPAPI_KEY"):
+        from .planner import choose_mode, flight_arrival
+        probe = {"trip": trip, "transport": transport}
+        arr = flight_arrival(probe) if choose_mode(probe) == "flight" else None
+        check_in = max(start, arr[0]) if arr else start
+        if check_in < end:
+            hot = attempt("hotels", lambda: hotels.search(", ".join(x for x in (dm["name"], dm.get("country")) if x),
+                                                          check_in, end, min(2, trip["travelers"])))
+            if hot:
+                sources.append({"what": "hotels", "source": hot["source"], "url": hot["url"], "retrieved_on": hot["retrieved_on"]})
+
     pdm = None
     if cc == "US":
         state = geo.US_STATES.get(dm.get("admin1") or "", "")
@@ -269,5 +283,5 @@ def gather(trip_in: dict, today: date | None = None) -> dict:
             "international": bool(o and o["match"].get("country_code") != cc),
             "places": places, "sections": guide["sections"] if guide else [],
             "guide_title": guide["title"] if guide else None,
-            "weather": w, "banner": ban, "transport": transport, "perdiem": pdm, "events": evs, "fx": {k: v for k, v in rates.items() if v},
+            "weather": w, "banner": ban, "hotels": hot, "transport": transport, "perdiem": pdm, "events": evs, "fx": {k: v for k, v in rates.items() if v},
             "errors": errors, "sources": sources}

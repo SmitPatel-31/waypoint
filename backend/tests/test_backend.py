@@ -406,3 +406,42 @@ class ToolSchemas(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ControlledFailure(unittest.TestCase):
+    """WAYPOINT_FAULT=edit_touches_other_day makes the editor leak into a neighbouring day; the check must catch it."""
+
+    def setUp(self):
+        from waypoint import trips
+        from waypoint.planner import build_plan, rules_selection
+        self.trips = trips
+        data = synthetic_data()
+        trips.TRIPS["cf"] = {"data": data, "plan": build_plan(data, rules_selection(data), "rules"),
+                             "version": 1, "history": [], "runs": []}
+
+    def test_fault_is_caught_before_any_gate_opens(self):
+        from unittest import mock
+        before = len(self.trips.GATES)
+        with mock.patch.dict(os.environ, {"WAYPOINT_FAULT": "edit_touches_other_day"}):
+            r = self.trips.propose_edit("cf", 1, "make day 1 more relaxed", engine="rules")
+        self.assertEqual(r["status"], "rejected_by_checks")
+        self.assertIn("immutable_day_changed", {e["code"] for e in r["errors"]})
+        self.assertNotIn("gate_id", r)
+        self.assertEqual(len(self.trips.GATES), before)
+        self.assertEqual(self.trips.TRIPS["cf"]["version"], 1)  # recovered: the trip is untouched
+        self.assertTrue(self.trips.TRIPS["cf"]["runs"][-1]["fault_injected"].startswith("dropped "))
+
+    def test_approval_rechecks_the_proposal(self):
+        import copy
+        from waypoint.gate import open_gate
+        t = self.trips.TRIPS["cf"]
+        bad = copy.deepcopy(t["plan"])
+        bad["days"][1]["blocks"] = []  # proposal "for day 1" that actually changes day 2
+        g = open_gate({"trip_id": "cf", "base_version": 1, "day": 1, "request": "x", "diff": {}, "plan": bad})
+        self.trips.GATES[g["gate_id"]] = g
+        from unittest import mock
+        with mock.patch.object(self.trips, "view", lambda tid: {}):  # the SYNTHETIC record lacks view-only fields
+            r = self.trips.decide_gate(g["gate_id"], "approve", g["sha256"], "test")
+        self.assertEqual(r["decision"]["status"], "blocked_by_checks")
+        self.assertEqual(t["version"], 1)
+

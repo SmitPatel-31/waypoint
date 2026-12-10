@@ -22,3 +22,9 @@ frontend/.env*
 cdk.out/
 var/
 backend/.env
+# templates with empty values are meant to be shared
+!.env.example
+!backend/.env.example
+!frontend/.env.example
+# eval inputs gathered from live APIs (third-party data; regenerate with eval/run_eval.py --fresh)
+eval/*/snapshots/

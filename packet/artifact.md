@@ -4,7 +4,21 @@
 _TODO (Smit): what this document is, why to read it, what it decided — plain language._
 
 ## Content
-How to run the system precisely (points to README commands).
+_Content drafted by Claude on 2026-12-10 from the code at that date; Smit to check each line against the code before signing._
+
+Run it from a fresh clone (details and options in README.md):
+
+```bash
+cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+cd backend && .venv/bin/python -m unittest discover -s tests
+cd backend && .venv/bin/uvicorn waypoint.api:app --port 8000
+cd frontend && npm install && npm run dev        # http://localhost:3000
+```
+
+Without any key the rules planner runs and fares/events show as unavailable. With `ANTHROPIC_API_KEY` (or
+`ant auth login`) the Claude agent plans; with `SERPAPI_KEY` fares and events are live.
+Optional: `docker-compose up --build`; MCP servers in `mcp/`; eval with `backend/.venv/bin/python eval/run_eval.py dev`.
 
 ## Links (each is a claim — open the target and confirm)
-- _TODO_
+- README.md — Run it from a fresh clone
+- STRANGER-RUN.md — what happened when someone else tried

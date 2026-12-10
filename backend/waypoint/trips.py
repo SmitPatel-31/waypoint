@@ -5,7 +5,7 @@ import re
 import uuid
 from pathlib import Path
 
-from . import before_you_go
+from . import before_you_go, faults
 from .budget import compute
 from .config import claude_available
 from .diff import diff_plans
@@ -90,10 +90,21 @@ def propose_edit(tid, day, request, client=None, engine=None):
                                                         "Sign in (ant auth login) or set ANTHROPIC_API_KEY for free-form edits."}
         new = rules_relax(d, plan, day)
         run["status"] = "done"
+    if new is not None and faults.active("edit_touches_other_day"):
+        new, run["fault_injected"] = faults.touch_other_day(new, day)
     t["runs"].append(run)
     if new is None:
         return {"status": run["status"], "message": run.get("error") or f"edit agent stopped: {run['status']}",
                 "trace": run.get("trace", [])}
+    # Independent check, enforced: a proposal that breaks it never reaches the gate, whoever produced it.
+    errs = [i for i in check_edit(plan, new, day, d["trip"]) if i["level"] == "error"]
+    if errs:
+        run["status"], run["check_errors"] = "rejected_by_checks", errs
+        _log({"kind": "edit_rejected_by_checks", "trip_id": tid, "day": day, "request": request, "errors": errs,
+              "fault_injected": run.get("fault_injected")})
+        return {"status": "rejected_by_checks", "errors": errs, "trace": run.get("trace", []),
+                "message": "The proposed change failed the independent checks (" + ", ".join(sorted({e["code"] for e in errs}))
+                           + "), so no approval was opened and the trip is unchanged."}
     diff = diff_plans(plan, new)
     if not diff["changed_days"] and not diff["shared"]:
         run["status"] = "no_change"
@@ -115,8 +126,11 @@ def decide_gate(gid, decision, seen, by):
     prop = g["proposal"]
     t = TRIPS[prop["trip_id"]]
     if r["status"] == "approved":
+        recheck = [i for i in check_edit(t["plan"], prop["plan"], prop["day"], t["data"]["trip"]) if i["level"] == "error"]
         if t["version"] != prop["base_version"]:
             r["status"], r["detail"] = "stale_view", "trip changed since this proposal was made"
+        elif recheck:  # defence in depth: checked again at approval time
+            r["status"], r["detail"] = "blocked_by_checks", ", ".join(sorted({e["code"] for e in recheck}))
         else:
             t["plan"], t["version"] = copy.deepcopy(prop["plan"]), t["version"] + 1
     if r["status"] != "deferred":

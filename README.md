@@ -6,7 +6,8 @@ Waypoint is a web app that plans a trip (example: Boston to Los Angeles for a we
 prices and opening times, and lets the traveler change one day without disturbing the rest. Claude
 agents draft the plan through tools; plain code checks the budget arithmetic, opening hours and
 sources; and the traveler approves every change in the browser after seeing exactly what changed.
-**Status (2026-12-07): project scaffold only. Nothing below "What ran" has run yet.**
+**Status (2026-12-10): working web app; one Claude agent (Haiku 5.5 by default) plans and edits, plain code
+checks every result, and a person approves every change. "What ran" lists what has actually been run.**
 
 ## What it is
 - Course: INFO 7375 Final Project, due 2026-12-20
@@ -19,20 +20,24 @@ than narrow to a command-line tool. Logged in FRICTIONAL.md.
 
 ## Architecture
 ```
-Next.js frontend ──► FastAPI backend ──► orchestrator agent (Claude, tool use)
-  form, itinerary,       /plan, /edit,        ├─ transport agent ─► MCP: transport (flights, drive)
-  diff + gate UI         /gate/{id}           ├─ itinerary agent ─► MCP: places (hours, location)
-                              │               └─ logistics agent ─► MCP: context (weather, events)
-                              ▼
-                    validator (plain code) ── budget · hours · overlaps · grounding · edit-diff
-                              ▼
-                    Postgres: API cache, saved trips, gate decisions
+Next.js frontend ──► FastAPI backend ──► gather (live sources, SQLite cache) ──► trip record
+  search, itinerary,    /api/trips,              │
+  maps, diff drawer,    /edit, /gate      Claude agent loop (one agent, read-only tools in code) ─┐
+  gate (SHA-256)                          or rules planner (no Claude)                          │
+                                                                                                ▼
+                         validator + edit checker (plain code): budget · hours · window · grounding ·
+                         notable events · only the requested day changed  ──► gate (person decides)
+
+MCP servers (mcp/places, mcp/transport, mcp/context): the same read-only tools over stdio, for Claude
+Desktop / Claude Code. The web app's agent calls those functions in-process, not through MCP.
 ```
+Changed from the 2026-12-07 plan (decided 2026-12-10, see FRICTIONAL.md): one agent instead of a
+transport/itinerary/logistics orchestrator, and SQLite cache + in-memory trips instead of Postgres.
 
 ## Toolchain (versions installed 2026-12-07)
 - Python 3.12.7 · fastapi 0.165.2 · uvicorn 0.56.0 · pydantic 2.14.4 · anthropic 2.17.0 (agent written; not yet run live)
 - Node 22.16.0 · npm 10.9.2 · Next.js 16.5.1 · React 19.3.1 · TypeScript 5
-- Postgres, Mapbox, AWS, GitHub Actions: not set up yet
+- mcp 2.3.0 (MCP servers) · mapbox-gl 3.36.1 (optional maps) · GitHub Actions CI (`.github/workflows/ci.yml`, not yet run on GitHub) · no Postgres, no AWS
 
 ## Run it from a fresh clone
 ```bash
@@ -48,9 +53,14 @@ cd backend && .venv/bin/uvicorn waypoint.api:app --port 8000
 cd frontend && npm install && npm run dev
 ```
 Optional: copy `backend/.env.example` to `backend/.env` and add keys, or run `ant auth login`, to turn on the Claude agent.
+`WAYPOINT_MODEL` picks the model (default `claude-haiku-5-5`, about 1 cent per plan).
 Optional: for real day maps, put a Mapbox **public** token (starts with `pk.`, ideally URL-restricted to your
 site) in `frontend/.env.local` as `NEXT_PUBLIC_MAPBOX_TOKEN=pk....` and restart `npm run dev`. Without it, or if
 Mapbox refuses the token, each day shows a coordinate sketch instead.
+
+Optional, not required: `docker-compose up --build` starts both parts (http://localhost:3000) without installing
+Python or Node; `backend/.env` is used if present. The images have not been built yet on this machine.
+MCP servers: see `mcp/README.md`. Eval: `backend/.venv/bin/python eval/run_eval.py dev` (see `eval/`).
 
 ### Live API (any city)
 ```bash
@@ -103,14 +113,16 @@ without API cost). Trips live in memory; `http://localhost:3000/?trip=<id>` reop
   they show as unknown or unavailable.
 - State is in memory; Postgres, MCP servers, AWS and CI are not built.
 
-## Where the agentic parts live (fill in with file:line once built)
+## Where the agentic parts live
 | Part | Where | Status |
 |---|---|---|
-| Loop (observe, decide, act, record, stop) + budget | `backend/waypoint/claude_agent.py` `Agent._loop` (`max_steps`); `loop.py` `run_loop` | built; Claude loop tested on a fake client only |
-| Tools + permission policy enforced in code | `policy.py` (deny by default, read + propose only), checked on every tool call in `claude_agent.py`; network allow-list in `net.py` | built; MCP not yet |
-| Memory / state | in-memory plans + versions in `api.py`; decision log `backend/var/decisions.jsonl` | partial; Postgres not yet |
-| Stop condition (not "the model said done") | `claude_agent.py`: only an accepted `submit_*` (zero checker errors) is `done`; budget, refusal or truncation stop otherwise | built |
-| Human gate bound to what the approver saw | `gate.py` (SHA-256 of diff + plan), `POST /api/trips/gate/{id}/decide` (`trips.py` `decide_gate`), gate panel in `frontend/app/components/GatePanel.tsx` | built |
+| Loop (observe, decide, act, record, stop) + budget | `backend/waypoint/claude_agent.py:139` `Agent._loop` (`max_steps=10`, `max_tokens=16000` per call) | built; run live on Opus and Haiku |
+| Tools + permission policy enforced in code | `policy.py:15` `authorize` (deny by default, read + propose only), called on every tool call in `claude_agent.py` and in every MCP tool (`mcp/*/server.py`); network allow-list in `net.py` | built |
+| Memory / state | trip versions in memory (`trips.py` `TRIPS`); SQLite API cache (`net.py`); decision log `backend/var/decisions.jsonl` | built; trips are lost on restart |
+| Stop condition (not "the model said done") | only an accepted `submit_*` (zero checker errors) is `done`; budget, refusal or truncation stop otherwise | built |
+| Independent checks, enforced | `edit.py` `check_edit` + `validator.py`; a failing edit never opens a gate (`trips.py:102`) and approval re-checks (`trips.py:133`) | built 2026-12-10 |
+| Human gate bound to what the approver saw | `gate.py:19` SHA-256 of the proposal, `gate.py:28` decide (stale view if the hash differs), `GatePanel.tsx` drawer | built |
+| Controlled failure switch | `faults.py` (`WAYPOINT_FAULT=edit_touches_other_day`), test `ControlledFailure` | built; the live trigger is Smit's step |
 
 ## Packet
 The ten documents are in `packet/`. Also: STRANGER-RUN.md, SOURCES.md, FRICTIONAL.md, DEMO.md, ROADMAP.md.

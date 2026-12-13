@@ -3,7 +3,6 @@
 import { useState } from "react";
 import type { Budget, Plan } from "../types";
 import { isPrice, usd } from "../lib";
-import { TriangleAlert } from "lucide-react";
 
 const CATS = [
   { k: "transport", label: "Getting there", c: "#14122b" },
@@ -37,12 +36,7 @@ export default function BudgetPanel({ budget, plan }: { budget: Budget; plan: Pl
         {CATS.map((c) => sums[c.k] ? <i key={c.k} style={{ width: `${(sums[c.k] / scale) * 100}%`, background: c.c }} /> : null)}
       </div>
       <div className="legend">{CATS.filter((c) => sums[c.k]).map((c) => <span key={c.k} style={{ ["--c" as string]: c.c }}>{c.label} {usd(sums[c.k])}</span>)}</div>
-      {budget.unpriced.length > 0 && (
-        <div className="notice warn" style={{ marginTop: 12, padding: "10px 12px" }}>
-          <span className="n-ico"><TriangleAlert size={18} aria-hidden /></span>
-          <span className="small"><b>{budget.unpriced.length} item{budget.unpriced.length > 1 ? "s" : ""} without a listed price</b> are not in this total. Nothing is guessed.</span>
-        </div>
-      )}
+      {/* No banner for unpriced items (Smit, 2026-12-13); "Show every line" still lists them as unavailable. */}
       <button className="link-btn" style={{ marginTop: 12 }} onClick={() => setOpen(!open)}>{open ? "Hide the arithmetic" : "Show every line"}</button>
       {open && (
         <div className="lines">

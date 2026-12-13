@@ -11,6 +11,7 @@ import Stay from "./components/Stay";
 import TripForm from "./components/TripForm";
 import { api, usd } from "./lib";
 import type { Health, Proposal, TripInput, TripView } from "./types";
+import { X } from "lucide-react";
 
 const fmt = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
@@ -162,9 +163,7 @@ export default function Planner() {
                 <div className="meta"><span>{fmt(view.trip.start_date)} – {fmt(view.trip.end_date)}</span><span>{view.trip.travelers} traveler{view.trip.travelers > 1 ? "s" : ""}</span><span>{view.trip.pace} pace</span></div>
               </div>
               <div className="pills">
-                <span className="pill">{view.plan.engine === "claude" ? "✦ Planned by Claude" : "Planned by rules"}</span>
-                <span className="pill">v{view.version}</span>
-                {errors.length > 0 && <span className="pill">✕ {errors.length} error(s)</span>}
+                {errors.length > 0 && <span className="pill"><X size={14} aria-hidden /> {errors.length} error(s)</span>}
                 {warnings.length > 0 && <span className="pill" title={Array.from(new Set(warnings.map((w) => w.code))).join(", ")}>! {warnings.length} to check</span>}
               </div>
             </div>

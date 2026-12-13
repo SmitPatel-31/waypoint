@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { TripInput } from "../types";
 import PlaceInput from "./PlaceInput";
+import { CarFront, Plane } from "lucide-react";
 
 const INTERESTS = ["museums", "history", "food", "outdoors", "views", "nightlife", "shows", "shopping", "family"];
 const PACES: TripInput["pace"][] = ["relaxed", "moderate", "packed"];
@@ -53,7 +54,7 @@ export default function TripForm({ busy, compact, onSubmit }: { busy: boolean; c
           </div>
           <div className="seg" role="group" aria-label="Getting there">
             {MODES.map((m) => <button type="button" key={m} className={t.transport_mode === m ? "on" : ""} onClick={() => set("transport_mode", m)}>
-              {m === "auto" ? "Best way" : m === "flight" ? "✈ Fly" : "🚗 Drive"}</button>)}
+              {m === "auto" ? "Best way" : m === "flight" ? <><Plane size={15} aria-hidden /> Fly</> : <><CarFront size={15} aria-hidden /> Drive</>}</button>)}
           </div>
           {t.transport_mode !== "flight" && (
             <>

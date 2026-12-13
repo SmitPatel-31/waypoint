@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { Proposal, TripView } from "../types";
 import { api, usd, weekday } from "../lib";
 import { BlockRow } from "./Itinerary";
+import { Check, TriangleAlert, X } from "lucide-react";
 
 // The human gate: the exact diff, its budget effect, the independent checks and the SHA-256 the decision binds to.
 export default function GatePanel({ prop, base, onDecided, onClose }: {
@@ -44,7 +45,7 @@ export default function GatePanel({ prop, base, onDecided, onClose }: {
             <p className="muted small" style={{ marginTop: 4 }}>Proposed by {prop.engine === "claude" ? "the Claude edit agent" : "the rules editor (no Claude)"}
               {prop.trace && prop.trace.length > 0 && <> · {prop.trace.length} step(s): {prop.trace.map((t) => `${t.tool ?? ""}→${t.status}`).join(", ")}</>}</p>
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close">✕</button>
+          <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close"><X size={16} aria-hidden /></button>
         </div>
 
         <div className="drawer-body">
@@ -65,7 +66,7 @@ export default function GatePanel({ prop, base, onDecided, onClose }: {
               </div>
             );
           })}
-          {diff.shared.length > 0 && <div className="notice warn"><span className="n-ico">⚠</span>Shared items changed: {diff.shared.join(", ")}</div>}
+          {diff.shared.length > 0 && <div className="notice warn"><span className="n-ico"><TriangleAlert size={18} aria-hidden /></span>Shared items changed: {diff.shared.join(", ")}</div>}
           <div className="compare">
             <div><div className="kicker">Known cost before</div><div className="t-big">{usd(b0)}</div></div>
             <div className="arrow">→</div>
@@ -73,7 +74,7 @@ export default function GatePanel({ prop, base, onDecided, onClose }: {
               <div className="muted xs">of {usd(prop.budget_after?.budget)}</div></div>
           </div>
           <div className={`notice ${errors.length ? "warn" : ""}`}>
-            <span className="n-ico">{errors.length ? "✕" : "✓"}</span>
+            <span className="n-ico">{errors.length ? <X size={18} aria-hidden /> : <Check size={18} aria-hidden />}</span>
             <div className="small">{errors.length === 0 ? <b className="ok">Independent checks: no errors</b> : <b className="bad">{errors.length} check error(s): approve is disabled</b>}
               {checks.length - errors.length > 0 && <span className="muted"> · {checks.length - errors.length} warning(s), e.g. prices or hours not listed</span>}
               {errors.map((c, i) => <div key={i} className="bad xs">{c.code} @ {String(c.where)}: {c.detail}</div>)}</div>

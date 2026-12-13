@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import "mapbox-gl/dist/mapbox-gl.css";
 import type { Block, Hotel } from "../types";
+import { BedDouble } from "lucide-react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 type Pt = Block & { lat: number; lon: number };
 
@@ -13,7 +15,7 @@ export default function DayMap({ blocks, hotel }: { blocks: Block[]; hotel?: Hot
   const pts = blocks.filter((b) => b.lat != null && b.lon != null) as Pt[];
   if (pts.length < 2) return null;
   const hasEvent = pts.some((p) => p.kind === "event");
-  const caption = `Stops in plan order, from listing coordinates${hasEvent ? "; event location approximate (venue area)" : ""}${hotel ? `; 🛏 is your hotel (${hotel.name})` : ""}. The dashed line shows the order, not a route.`;
+  const caption = `Stops in plan order, from listing coordinates${hasEvent ? "; event location approximate (venue area)" : ""}${hotel ? `; the bed pin is your hotel (${hotel.name})` : ""}. The dashed line shows the order, not a route.`;
   return TOKEN.startsWith("pk.")
     ? <MapboxMap pts={pts} blocks={blocks} caption={caption} hotel={hotel} />
     : <Sketch pts={pts} blocks={blocks} hotel={hotel} />;
@@ -67,7 +69,7 @@ function MapboxMap({ pts, blocks, caption, hotel }: { pts: Pt[]; blocks: Block[]
       if (hotel) {
         const bed = document.createElement("div");
         bed.className = "map-pin map-hotel";
-        bed.textContent = "🛏";
+        bed.innerHTML = renderToStaticMarkup(<BedDouble size={15} strokeWidth={2} />);
         bed.setAttribute("aria-label", `Your hotel: ${hotel.name}`);
         const pop = new mapboxgl.Popup({ offset: 16, closeButton: false }).setText(`Your hotel · ${hotel.name}`);
         new mapboxgl.Marker({ element: bed }).setLngLat([hotel.lon, hotel.lat]).setPopup(pop).addTo(map!);
@@ -108,7 +110,7 @@ function Sketch({ pts, blocks, bare, hotel }: { pts: Pt[]; blocks: Block[]; bare
       {hotel && (
         <g className="sketch-hotel" aria-label={`Your hotel: ${hotel.name}`}>
           <rect x={sx(hotel.lon) - 9} y={sy(hotel.lat) - 9} width={18} height={18} rx={4} />
-          <text x={sx(hotel.lon)} y={sy(hotel.lat) + 4} textAnchor="middle">🛏</text>
+          <BedDouble x={sx(hotel.lon) - 6} y={sy(hotel.lat) - 6} width={12} height={12} strokeWidth={2} />
         </g>
       )}
     </svg>
@@ -117,7 +119,7 @@ function Sketch({ pts, blocks, bare, hotel }: { pts: Pt[]; blocks: Block[]; bare
   return (
     <figure className="daymap">
       {svg}
-      <figcaption>Stop order from listing coordinates{hotel ? " · 🛏 your hotel" : ""} · spread ≈ {km} km · a sketch, not a street map</figcaption>
+      <figcaption>Stop order from listing coordinates{hotel ? " · bed pin = your hotel" : ""} · spread ≈ {km} km · a sketch, not a street map</figcaption>
     </figure>
   );
 }

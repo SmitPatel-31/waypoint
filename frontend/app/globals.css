@@ -422,6 +422,18 @@ a.fact.src:hover { color: var(--blue); border-color: var(--blue); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* Hotel pin on the day maps */
-.map-pin.map-hotel { background: #fff; color: inherit; border: 2px solid #2a62ea; font-size: 14px; line-height: 22px; border-radius: 8px; }
+.map-pin.map-hotel { background: #fff; color: #2a62ea; border: 2px solid #2a62ea; border-radius: 8px; display: grid; place-items: center; }
+.daymap .sketch-hotel { color: #2a62ea; }
 .daymap .sketch-hotel rect { fill: #fff; stroke: #2a62ea; stroke-width: 2; }
-.daymap .sketch-hotel text { fill: initial; font-size: 10px; }
+.daymap svg svg { width: 12px; height: 12px; border: 0; border-radius: 0; background: none; }
+
+/* Lucide icons: line icons that take the text color */
+.lucide { flex-shrink: 0; vertical-align: -0.15em; }
+.ribbon, .pill, .mode-btn, .n-ico, .m-ico, .e-ico { gap: 5px; }
+.ribbon, .pill { display: inline-flex; align-items: center; }
+.n-ico { display: inline-flex; align-items: center; }
+.mode .m-ico { color: var(--ink); }
+.empty-day .e-ico { color: var(--blue); }
+.wx-day .ic { display: grid; place-items: center; color: var(--ink); min-height: 32px; }
+.hotel-photo.none { color: var(--muted); }
+.seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }

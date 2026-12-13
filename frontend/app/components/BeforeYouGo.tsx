@@ -1,11 +1,13 @@
 import type { BeforeYouGo as B, WeatherDay } from "../types";
 import { weekday } from "../lib";
+import { CloudRain, CloudSnow, CloudSun, CloudSunRain, Star, Stamp, Sun } from "lucide-react";
+const IC = { size: 26, strokeWidth: 1.6, "aria-hidden": true } as const;
 
 const wxIcon = (d: WeatherDay) => {
-  if ((d.tmax_c ?? 10) <= 1) return "❄";
-  if ((d.precip_mm ?? 0) >= 5 || (d.precip_prob_pct ?? 0) >= 60) return "🌧";
-  if ((d.precip_mm ?? 0) >= 1 || (d.precip_prob_pct ?? 0) >= 35) return "🌦";
-  return (d.tmax_c ?? 0) >= 26 ? "☀" : "⛅";
+  if ((d.tmax_c ?? 10) <= 1) return <CloudSnow {...IC} />;
+  if ((d.precip_mm ?? 0) >= 5 || (d.precip_prob_pct ?? 0) >= 60) return <CloudRain {...IC} />;
+  if ((d.precip_mm ?? 0) >= 1 || (d.precip_prob_pct ?? 0) >= 35) return <CloudSunRain {...IC} />;
+  return (d.tmax_c ?? 0) >= 26 ? <Sun {...IC} /> : <CloudSun {...IC} />;
 };
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -38,7 +40,7 @@ export default function BeforeYouGo({ b }: { b: B }) {
       <div className="card">
         <h3>Pack</h3>
         <ul className="checklist">{b.packing.map((p, i) => <li key={i}><span><b>{p.item}</b><div className="muted xs">{p.why}</div></span></li>)}</ul>
-        {b.documents.length > 0 && <div className="notice" style={{ marginTop: 12 }}><span className="n-ico">🛂</span><span className="small">{b.documents.join(" ")}</span></div>}
+        {b.documents.length > 0 && <div className="notice" style={{ marginTop: 12 }}><span className="n-ico"><Stamp size={18} aria-hidden /></span><span className="small">{b.documents.join(" ")}</span></div>}
       </div>
 
       <div className="card">
@@ -73,7 +75,7 @@ export default function BeforeYouGo({ b }: { b: B }) {
                   <div>
                     <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
                       <a href={e.url} target="_blank" rel="noreferrer">{e.name}</a>
-                      {e.notable && <span className="ribbon">★ worth going · in plan</span>}
+                      {e.notable && <span className="ribbon"><Star size={12} fill="currentColor" aria-hidden /> worth going · in plan</span>}
                     </div>
                     <div className="muted xs">{e.when ?? e.time ?? ""}{e.venue ? ` · ${e.venue}` : ""}</div>
                     {e.notable_reason && <div className="xs" style={{ marginTop: 2 }}>{e.notable_reason}</div>}

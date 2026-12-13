@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Hotel, Hotels, Plan } from "../types";
 import { usd } from "../lib";
+import { BedDouble } from "lucide-react";
 
 const stars = (n: number | null) => (n ? "★".repeat(Math.round(n)) : "");
 
@@ -10,7 +11,7 @@ function Photo({ h, big }: { h: Hotel; big?: boolean }) {
   return h.image
     // eslint-disable-next-line @next/next/no-img-element -- remote Google Hotels thumbnail; next/image would need remote config for a changing host
     ? <img className={big ? "hotel-photo big" : "hotel-photo"} src={h.image} alt="" loading="lazy" referrerPolicy="no-referrer" />
-    : <div className={big ? "hotel-photo big none" : "hotel-photo none"} aria-hidden>🛏</div>;
+    : <div className={big ? "hotel-photo big none" : "hotel-photo none"} aria-hidden><BedDouble size={big ? 34 : 22} strokeWidth={1.5} /></div>;
 }
 
 export default function Stay({ hotels, plan }: { hotels?: Hotels | null; plan: Plan }) {

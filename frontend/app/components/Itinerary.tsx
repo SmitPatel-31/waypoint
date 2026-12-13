@@ -1,6 +1,7 @@
 import type { Block, Hotel, Issue, Plan } from "../types";
 import { hoursText, isHours, isPrice, usd, weekday } from "../lib";
 import DayMap from "./DayMap";
+import { CalendarX, Plane, Star } from "lucide-react";
 
 // Unknown prices and opening hours are not mentioned on the schedule (Smit, 2026-12-10); the budget still says what is not counted.
 export const SILENT = new Set(["price_unavailable", "hours_unknown"]);
@@ -24,7 +25,7 @@ export function BlockRow({ b, plan, mark, issues = [], n }: { b: Block; plan: Pl
         <div className="stop-top">
           {b.url ? <a className="stop-name" href={b.url} target="_blank" rel="noreferrer">{b.place}</a> : <span className="stop-name">{b.place}</span>}
           <span className={`kind k-${k}`}>{k}</span>
-          {k === "event" && <span className="ribbon">★ worth going</span>}
+          {k === "event" && <span className="ribbon"><Star size={12} fill="currentColor" aria-hidden /> worth going</span>}
           {b.fixed && <span className="pill dark" style={{ height: 22 }}>fixed</span>}
           {mark && <span className={`mark ${mark}`}>{mark}</span>}
         </div>
@@ -70,7 +71,7 @@ export default function Itinerary({ plan, issues, hotel }: { plan: Plan; issues:
           <div className="day-body" style={d.blocks.length < 2 ? { gridTemplateColumns: "1fr" } : undefined}>
             {d.blocks.length === 0 ? (
               <div className="empty-day">
-                <span className="e-ico">{d.travel_note ? "✈" : "☁"}</span>
+                <span className="e-ico">{d.travel_note ? <Plane size={20} aria-hidden /> : <CalendarX size={20} aria-hidden />}</span>
                 <div>{d.travel_note ? <><b>{d.travel_note}</b><div className="muted small">No stops planned while you travel.</div></>
                   : <><b>Nothing scheduled</b><div className="muted small">No open, reachable listing fit this day.</div></>}</div>
               </div>

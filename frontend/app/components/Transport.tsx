@@ -3,8 +3,9 @@
 import { useState } from "react";
 import type { Fare, TransportOption } from "../types";
 import { usd } from "../lib";
+import { CarFront, Plane, TrainFront, TriangleAlert, type LucideIcon } from "lucide-react";
 
-const ICON: Record<string, string> = { flight: "✈", drive: "🚗", "train/bus": "🚆" };
+const ICON: Record<string, LucideIcon> = { flight: Plane, drive: CarFront, "train/bus": TrainFront };
 const hm = (t?: string) => t?.slice(11, 16) ?? "";
 const dur = (m: number | null) => (m == null ? "" : `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`);
 const dayDiff = (a: string, b: string) => Math.round((Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10))) / 86400000);
@@ -43,7 +44,7 @@ function Offer({ f, chosen }: { f: Fare; chosen: boolean }) {
 
 export default function Transport({ options, chosen }: { options: TransportOption[]; chosen: string }) {
   const [all, setAll] = useState(false);
-  if (!options.length) return <div className="notice warn"><span className="n-ico">⚠</span>Origin not found, so there are no ways to get there.</div>;
+  if (!options.length) return <div className="notice warn"><span className="n-ico"><TriangleAlert size={18} aria-hidden /></span>Origin not found, so there are no ways to get there.</div>;
   const fl = options.find((o) => o.mode === "flight");
   const fares = fl?.fares ?? [];
   const pick = fl?.chosen_fare ?? 0;
@@ -54,7 +55,7 @@ export default function Transport({ options, chosen }: { options: TransportOptio
       <div className="modes">
         {options.map((o) => (
           <div key={o.mode} className={`mode ${o.mode === chosen ? "chosen" : ""}`} title={o.price.basis ?? o.price.reason}>
-            <span className="m-ico">{ICON[o.mode] ?? "•"}</span>
+            <span className="m-ico">{(() => { const I = ICON[o.mode] ?? Plane; return <I size={18} strokeWidth={1.8} aria-hidden />; })()}</span>
             <div>
               <b>{o.mode}{o.mode === chosen ? " · in plan" : ""}</b>
               <span className="muted xs">
@@ -82,7 +83,7 @@ export default function Transport({ options, chosen }: { options: TransportOptio
           </div>
         </>
       ) : fl && chosen === "flight" ? (
-        <div className="notice warn"><span className="n-ico">✈</span>
+        <div className="notice warn"><span className="n-ico"><Plane size={18} aria-hidden /></span>
           <div><b>No fare found.</b> {fl.price.reason ?? fl.price.basis} <span className="muted">Flight time shown is an estimate ({fl.time_basis}).</span></div></div>
       ) : null}
     </div>

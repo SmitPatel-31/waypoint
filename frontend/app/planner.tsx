@@ -192,7 +192,7 @@ export default function Planner() {
               <section className="section">
                 <div className="section-head"><h2>Itinerary</h2><span className="muted small">{view.plan.lodging.name ? `Staying at ${view.plan.lodging.name}` : ""}</span></div>
                 <DayNav plan={view.plan} />
-                <Itinerary plan={view.plan} issues={view.issues} />
+                <Itinerary plan={view.plan} issues={view.issues} hotel={view.hotels?.options.find((h) => h.id === view.plan.lodging.place_id) ?? null} />
               </section>
 
               <section className="section">

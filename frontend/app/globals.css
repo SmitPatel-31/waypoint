@@ -420,3 +420,8 @@ a.fact.src:hover { color: var(--blue); border-color: var(--blue); }
   .drawer-head, .drawer-body, .drawer-foot { padding-left: 16px; padding-right: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Hotel pin on the day maps */
+.map-pin.map-hotel { background: #fff; color: inherit; border: 2px solid #2a62ea; font-size: 14px; line-height: 22px; border-radius: 8px; }
+.daymap .sketch-hotel rect { fill: #fff; stroke: #2a62ea; stroke-width: 2; }
+.daymap .sketch-hotel text { fill: initial; font-size: 10px; }

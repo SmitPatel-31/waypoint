@@ -1,4 +1,4 @@
-import type { Block, Issue, Plan } from "../types";
+import type { Block, Hotel, Issue, Plan } from "../types";
 import { hoursText, isHours, isPrice, usd, weekday } from "../lib";
 import DayMap from "./DayMap";
 
@@ -55,7 +55,7 @@ export function DayNav({ plan }: { plan: Plan }) {
   );
 }
 
-export default function Itinerary({ plan, issues }: { plan: Plan; issues: Issue[] }) {
+export default function Itinerary({ plan, issues, hotel }: { plan: Plan; issues: Issue[]; hotel?: Hotel | null }) {
   return (
     <div>
       {plan.days.map((d) => (
@@ -77,7 +77,7 @@ export default function Itinerary({ plan, issues }: { plan: Plan; issues: Issue[
             ) : (
               <ul className="timeline">{d.blocks.map((b, i) => <BlockRow key={b.id} b={b} plan={plan} issues={issues} n={i + 1} />)}</ul>
             )}
-            <DayMap blocks={d.blocks} />
+            <DayMap blocks={d.blocks} hotel={hotel} />
           </div>
         </section>
       ))}

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import "mapbox-gl/dist/mapbox-gl.css";
-import type { Block } from "../types";
+import type { Block, Hotel } from "../types";
 
 type Pt = Block & { lat: number; lon: number };
 
@@ -9,20 +9,20 @@ type Pt = Block & { lat: number; lon: number };
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN ?? "";
 const KIND_COLOR: Record<string, string> = { eat: "#e07a2e", event: "#c2378e", do: "#1f8f6a", drink: "#7a4dd8" };
 
-export default function DayMap({ blocks }: { blocks: Block[] }) {
+export default function DayMap({ blocks, hotel }: { blocks: Block[]; hotel?: Hotel | null }) {
   const pts = blocks.filter((b) => b.lat != null && b.lon != null) as Pt[];
   if (pts.length < 2) return null;
   const hasEvent = pts.some((p) => p.kind === "event");
-  const caption = `Stops in plan order, from listing coordinates${hasEvent ? "; event location approximate (venue area)" : ""}. The dashed line shows the order, not a route.`;
+  const caption = `Stops in plan order, from listing coordinates${hasEvent ? "; event location approximate (venue area)" : ""}${hotel ? `; 🛏 is your hotel (${hotel.name})` : ""}. The dashed line shows the order, not a route.`;
   return TOKEN.startsWith("pk.")
-    ? <MapboxMap pts={pts} blocks={blocks} caption={caption} />
-    : <Sketch pts={pts} blocks={blocks} />;
+    ? <MapboxMap pts={pts} blocks={blocks} caption={caption} hotel={hotel} />
+    : <Sketch pts={pts} blocks={blocks} hotel={hotel} />;
 }
 
-function MapboxMap({ pts, blocks, caption }: { pts: Pt[]; blocks: Block[]; caption: string }) {
+function MapboxMap({ pts, blocks, caption, hotel }: { pts: Pt[]; blocks: Block[]; caption: string; hotel?: Hotel | null }) {
   const box = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  const key = pts.map((p) => `${p.id}:${p.lat},${p.lon}`).join("|");
+  const key = pts.map((p) => `${p.id}:${p.lat},${p.lon}`).join("|") + (hotel ? `|h:${hotel.lat},${hotel.lon}` : "");
 
   useEffect(() => {
     const el = box.current;
@@ -38,7 +38,8 @@ function MapboxMap({ pts, blocks, caption }: { pts: Pt[]; blocks: Block[]; capti
       if (cancelled) return;
       mapboxgl.accessToken = TOKEN;
       const coords = pts.map((p) => [p.lon, p.lat] as [number, number]);
-      const bounds = coords.reduce((b, c) => b.extend(c), new mapboxgl.LngLatBounds(coords[0], coords[0]));
+      const all = hotel ? [...coords, [hotel.lon, hotel.lat] as [number, number]] : coords;
+      const bounds = all.reduce((b, c) => b.extend(c), new mapboxgl.LngLatBounds(coords[0], coords[0]));
       map = new mapboxgl.Map({
         container: el, style: "mapbox://styles/mapbox/light-v11", bounds,
         fitBoundsOptions: { padding: 42, maxZoom: 15 }, cooperativeGestures: true,
@@ -63,13 +64,21 @@ function MapboxMap({ pts, blocks, caption }: { pts: Pt[]; blocks: Block[]; capti
         const pop = new mapboxgl.Popup({ offset: 16, closeButton: false }).setText(`${p.start}–${p.end} · ${p.place}`);
         new mapboxgl.Marker({ element: dot }).setLngLat([p.lon, p.lat]).setPopup(pop).addTo(map!);
       });
+      if (hotel) {
+        const bed = document.createElement("div");
+        bed.className = "map-pin map-hotel";
+        bed.textContent = "🛏";
+        bed.setAttribute("aria-label", `Your hotel: ${hotel.name}`);
+        const pop = new mapboxgl.Popup({ offset: 16, closeButton: false }).setText(`Your hotel · ${hotel.name}`);
+        new mapboxgl.Marker({ element: bed }).setLngLat([hotel.lon, hotel.lat]).setPopup(pop).addTo(map!);
+      }
     }, { rootMargin: "300px" });
     io.observe(el);
     return () => { cancelled = true; io.disconnect(); map?.remove(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` captures every coordinate the map draws
   }, [key]);
 
-  if (failed) return <figure className="daymap"><Sketch pts={pts} blocks={blocks} bare /><figcaption>{failed}</figcaption></figure>;
+  if (failed) return <figure className="daymap"><Sketch pts={pts} blocks={blocks} hotel={hotel} bare /><figcaption>{failed}</figcaption></figure>;
   return (
     <figure className="daymap mapbox">
       <div ref={box} className="mapbox-box" />
@@ -79,8 +88,9 @@ function MapboxMap({ pts, blocks, caption }: { pts: Pt[]; blocks: Block[]; capti
 }
 
 // A plain coordinate sketch of one day's stops (no map tiles, no key): order and spread, not streets.
-function Sketch({ pts, blocks, bare }: { pts: Pt[]; blocks: Block[]; bare?: boolean }) {
-  const lats = pts.map((p) => p.lat), lons = pts.map((p) => p.lon);
+function Sketch({ pts, blocks, bare, hotel }: { pts: Pt[]; blocks: Block[]; bare?: boolean; hotel?: Hotel | null }) {
+  const lats = [...pts.map((p) => p.lat), ...(hotel ? [hotel.lat] : [])];
+  const lons = [...pts.map((p) => p.lon), ...(hotel ? [hotel.lon] : [])];
   const [la0, la1, lo0, lo1] = [Math.min(...lats), Math.max(...lats), Math.min(...lons), Math.max(...lons)];
   const W = 200, H = 150, pad = 18;
   const sx = (lon: number) => pad + ((lon - lo0) / (lo1 - lo0 || 1e-6)) * (W - 2 * pad);
@@ -95,13 +105,19 @@ function Sketch({ pts, blocks, bare }: { pts: Pt[]; blocks: Block[]; bare?: bool
           <text x={sx(p.lon)} y={sy(p.lat) + 3.5} textAnchor="middle">{blocks.indexOf(p) + 1}</text>
         </g>
       ))}
+      {hotel && (
+        <g className="sketch-hotel" aria-label={`Your hotel: ${hotel.name}`}>
+          <rect x={sx(hotel.lon) - 9} y={sy(hotel.lat) - 9} width={18} height={18} rx={4} />
+          <text x={sx(hotel.lon)} y={sy(hotel.lat) + 4} textAnchor="middle">🛏</text>
+        </g>
+      )}
     </svg>
   );
   if (bare) return svg;
   return (
     <figure className="daymap">
       {svg}
-      <figcaption>Stop order from listing coordinates · spread ≈ {km} km · a sketch, not a street map</figcaption>
+      <figcaption>Stop order from listing coordinates{hotel ? " · 🛏 your hotel" : ""} · spread ≈ {km} km · a sketch, not a street map</figcaption>
     </figure>
   );
 }

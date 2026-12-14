@@ -6,7 +6,7 @@ _TODO (Smit): what this document is, why to read it, what it decided — plain l
 ## Content
 _Content drafted by Claude on 2026-12-10 from the code at that date; Smit to check each line against the code before signing._
 
-Run it from a fresh clone (details and options in README.md):
+Run it from a fresh clone (details and options in README.md, sections "Install", "Tests", "Usage (run it)"):
 
 ```bash
 cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
@@ -20,5 +20,5 @@ Without any key the rules planner runs and fares/events show as unavailable. Wit
 Optional: `docker-compose up --build`; MCP servers in `mcp/`; eval with `backend/.venv/bin/python eval/run_eval.py dev`.
 
 ## Links (each is a claim — open the target and confirm)
-- README.md — Run it from a fresh clone
+- README.md — "Install", "Tests" and "Usage (run it)"
 - STRANGER-RUN.md — what happened when someone else tried

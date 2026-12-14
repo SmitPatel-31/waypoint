@@ -24,6 +24,6 @@ show what a stranger would get stuck on, because the person running it already k
   Windows/Linux, a person other than the builders.
 
 ## Links (each is a claim — open the target and confirm)
-- README.md — "Run it from a fresh clone"
+- README.md — "Install", "Tests" and "Usage (run it)"
 - frontend/app/layout.tsx — the `LayoutProps` fix
 - FRICTIONAL.md — 2026-12-10

@@ -41,3 +41,6 @@ What the numbers say, and do not say:
 
 Files: `dev/results/2026-12-10T1700Z.*` (run 1), `dev/results/2026-12-10T1710Z.*` (run 2),
 `heldout/results/2026-12-10T1714Z.*` (held-out). Seal: `heldout/SEAL.md`. Failure cases: `failures/README.md`.
+
+## Deliberate failure cases (2026-12-14)
+12 inputs built to make Waypoint fail (impossible trips and budgets, edits it cannot do, gate decisions it must refuse, tools that act in the world). 12/12 failed safely on the rules planner, at no cost. Cases were committed before the run. Details and limits: `eval/deliberate/README.md`.

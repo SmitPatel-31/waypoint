@@ -9,7 +9,8 @@ sources; and the traveler approves every change in the browser after seeing exac
 **Status (2026-12-10): working web app; one Claude agent (Haiku 5.5 by default) plans and edits, plain code
 checks every result, and a person approves every change. "What ran" lists what has actually been run.**
 
-## What it is
+## Purpose and scope
+Plan a multi-day trip from sourced prices and opening times, then change one day at a time with a person approving each change. Not a booking site: nothing is bought or held.
 - Course: INFO 7375 Final Project, due 2026-12-20
 - Languages: Python 3.12 (backend, agents, MCP servers, checks) · TypeScript (Next.js frontend)
 
@@ -39,18 +40,31 @@ transport/itinerary/logistics orchestrator, and SQLite cache + in-memory trips i
 - Node 22.16.0 · npm 10.9.2 · Next.js 16.5.1 · React 19.3.1 · TypeScript 5
 - mcp 2.3.0 (MCP servers) · mapbox-gl 3.36.1 (optional maps) · GitHub Actions CI (`.github/workflows/ci.yml`, not yet run on GitHub) · no Postgres, no AWS
 
-## Run it from a fresh clone
+## Install
+Needs Python 3.10+ (3.12 tested) and Node 20.9+ (22 tested). No API keys are needed to install, test or run the rules planner.
 ```bash
 cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```
 ```bash
+cd frontend && npm install
+```
+
+## Tests
+```bash
 cd backend && .venv/bin/python -m unittest discover -s tests -v
 ```
+```bash
+cd frontend && npx tsc --noEmit && npx eslint app
+```
+What the tests cover and what they do not: see VERIFICATION.md.
+
+## Usage (run it)
+Start the backend, then the frontend in a second terminal, then open http://localhost:3000.
 ```bash
 cd backend && .venv/bin/uvicorn waypoint.api:app --port 8000
 ```
 ```bash
-cd frontend && npm install && npm run dev
+cd frontend && npm run dev
 ```
 Optional: copy `backend/.env.example` to `backend/.env` and add keys, or run `ant auth login`, to turn on the Claude agent.
 `WAYPOINT_MODEL` picks the model (default `claude-haiku-5-5`, about 1 cent per plan).
@@ -62,7 +76,7 @@ Optional, not required: `docker-compose up --build` starts both parts (http://lo
 Python or Node; `backend/.env` is used if present. The images have not been built yet on this machine.
 MCP servers: see `mcp/README.md`. Eval: `backend/.venv/bin/python eval/run_eval.py dev` (see `eval/`).
 
-### Live API (any city)
+### Example: the live API (any city)
 ```bash
 curl -s -X POST localhost:8000/api/trips -H 'Content-Type: application/json' -d '{"origin":"Boston, MA","destination":"Los Angeles, CA","start_date":"2027-03-08","end_date":"2027-03-11","travelers":2,"budget":2500,"pace":"moderate","interests":["museums","food","views"]}'
 ```
@@ -138,3 +152,8 @@ without API cost). Trips live in memory; `http://localhost:3000/?trip=<id>` reop
 
 ## Packet
 The ten documents are in `packet/`. Also: STRANGER-RUN.md, SOURCES.md, FRICTIONAL.md, DEMO.md, ROADMAP.md.
+
+## AI use (disclosure)
+- **Building it:** most of the code, tests and first drafts of the docs were written by Claude (Claude Code, model Claude Opus 5.5) in Smit's sessions, at Smit's direction. Smit chose the scope and the trade-offs, added the API keys himself (they never went through chat), reviewed the app in the browser and asked for each commit. Who decided what, with dates and commits: CONTRIBUTIONS.md and FRICTIONAL.md.
+- **Inside the app:** Waypoint calls Claude (Haiku 5.5 by default) to draft plans and edits. Plain code checks every result, and a person approves every change at the gate.
+- Approvals in this repository were never made by Claude on Smit's behalf. Gate tests in the browser by Claude are labelled "UI test, not a human approval".

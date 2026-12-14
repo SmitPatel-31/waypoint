@@ -3,8 +3,193 @@
 ## Executive summary
 _TODO (Smit): what this document is, why to read it, what it decided — plain language._
 
-## Content
-Dated entries: what I tried, what happened, what I checked/changed, what I accepted/modified/rejected from Claude, commit hashes.
+How this log was made: on 2026-12-13 Claude rewrote the dated session record (kept in full at the end) into the course template. The facts and the decisions quoted are from that record. **"I tried / expected" and "What I understand now" are left blank on purpose: they are Smit's reasoning, and only Smit can write them.**
+
+---
+
+## Entry
+
+**Date and what I was working on:** 2026-12-07 (retrospective, written 2026-12-13) — scope, contract and core checks
+
+**I tried / expected:**
+
+**What happened:** The first contract test run errored on every test (27 ran, 26 ModuleNotFoundError, because no code existed yet). After the contract was approved, all 27 passed on the first implementation run with no test edits. A fixture script wrote JSON `null` inside Python, so two fixture files were never created.
+
+**What I did next:** Kept the full web app (Next.js + FastAPI + agent + MCP) with a Dec 14 cut line in ROADMAP.md. Approved docs/CONTRACT.md provisionally ("ok good for now") before any implementation.
+
+**What Claude or another person contributed:** Claude proposed narrowing to a Python CLI (13 days left, the rubric rewards modest evidenced work); Smit rejected it. Claude drafted the contract, 26 acceptance tests and the SYNTHETIC fixtures, then wrote policy, budget, validator, diff, edit, gate and loop. Claude added an issue code (`bad_time`) the contract did not have and logged it there.
+
+**What I understand now / still do not understand:**
+
+**Evidence and next step:** Commits `a8dde5d`, `ce4c148`; backend/tests/test_acceptance.py; docs/CONTRACT.md. Next: live data for any city.
+
+---
+
+## Entry
+
+**Date and what I was working on:** 2026-12-07 (retrospective, written 2026-12-13) — live data for any city
+
+**I tried / expected:**
+
+**What happened:** The planned OpenStreetMap (Overpass) servers returned 502 "at capacity", and their notice says automated use should run a private instance, so that source was dropped. Running real cities exposed bugs the tests missed: "9-5" read as 9:00-23:59, lunch and dinner hours merged, a GSA URL with a space crashed, Wikimedia 429s, "cheapest lodging" in Kyoto was an internet café, New York City gave an empty plan, "Portland" hit a disambiguation page.
+
+**What I did next:** Switched places to Wikivoyage listings (coordinates, free-text hours and prices, tied to a revision id). Each bug was fixed and the city re-run.
+
+**What Claude or another person contributed:** Claude wrote the providers and parsers and found the bugs by running cities. Claude also made a test bug of its own (read `messages[-1]` from a list the loop keeps appending to).
+
+**What I understand now / still do not understand:**
+
+**Evidence and next step:** Commit `f5d14c4`; backend/waypoint/providers/wikivoyage.py; backend/tests/test_backend.py.
+
+---
+
+## Entry
+
+**Date and what I was working on:** 2026-12-07 (retrospective, written 2026-12-13) — UI on live trips, first live Claude call
+
+**I tried / expected:**
+
+**What happened:** Next.js 16 refused to prerender (a `new Date()` default in a client component). Reading the live Kyoto page in the browser showed data bugs: HTML entities in hours ("09:00&ndash;17:00" parsed as unknown), seasonal hours, "¥100 per dish" read as a visit price. The first live Claude call failed with HTTP 400 on a strict tool schema (an enum inside a nullable type); the fake-client tests could not catch it. The rules fallback worked as designed.
+
+**What I did next:** Smit chose to wire the UI before adding a Claude key, then added the key himself (it never went through chat). Fixes: `<Suspense>` wrapper; entity decoding; season-aware hours; unclear prices left unavailable, not guessed; schema changed to `anyOf` plus a test that walks every tool schema.
+
+**What Claude or another person contributed:** Claude wrote the UI and the fixes. Second live run: Kyoto, 4 days, accepted on the first submission with 0 errors; 35,426 in + 2,455 out tokens, about $0.19 at Opus prices (computed, not billed). The gate was left for Smit.
+
+**What I understand now / still do not understand:**
+
+**Evidence and next step:** Commits `76ca031`, `7a9901c`; tool-schema test in backend/tests/test_backend.py.
+
+---
+
+## Entry
+
+**Date and what I was working on:** 2026-12-07 (retrospective, written 2026-12-13) — flight fares and landing time
+
+**I tried / expected:**
+
+**What happened:** No fare source existed (Amadeus Self-Service was shut down 2026-07-17). With SerpApi's Google Flights: Boston→Kyoto, 2 adults, cheapest $2,182; the same search for 1 adult was exactly half, so Google's price covers the whole party. That fare lands Jan 8, but the planner assumed arrival on day 1 at 15:00 and filled days 1-2 with stops.
+
+**What I did next:** Picked SerpApi (free tier, self-serve key). Smit approved downloading OurAirports (12.8 MB, public domain). Planning now starts from the fare's landing time and picks the cheapest fare landing on the earliest date.
+
+**What Claude or another person contributed:** Claude researched sources, wrote the fare provider, the city type-ahead and the landing-time fix. The first airport rule sent Springfield IL to St. Louis (133 km); changed to include medium airports within 60 km. One Claude plan (~$0.19) ran by mistake during a no-key test.
+
+**What I understand now / still do not understand:**
+
+**Evidence and next step:** Commits `1bf9eb7`, `be38c50`. Open: return-flight times are not looked up (needs a second search).
+
+---
+
+## Entry
+
+**Date and what I was working on:** 2026-12-07 (retrospective, written 2026-12-13) — events and the notability rule
+
+**I tried / expected:**
+
+**What happened:** Google Events gives no rating or popularity number. Kyoto Jan 6-9: 28 events, none on those dates. Kyoto Dec 11-14: 11 events, 1 notable (the Arashiyama lantern festival); the first matcher missed it because of a "京都・" prefix. Placing the event exposed travel-time and dinner bugs, and the Next.js proxy cut a 40 s Claude plan at 30 s.
+
+**What I did next:** Smit asked for events only if "very good and famous". The rule is in code: notable only with its own Wikipedia article or a mention in the Wikivoyage guide; classes, meetups and parties never count.
+
+**What Claude or another person contributed:** Claude proposed and wrote the rule (backend/waypoint/notable.py) and the scheduling fixes. Browser run with Claude: festival at 17:00 with dinner after; about $0.58 at Opus prices.
+
+**What I understand now / still do not understand:**
+
+**Evidence and next step:** Commit `11bcbd9`; backend/waypoint/notable.py.
+
+---
+
+## Entry
+
+**Date and what I was working on:** 2026-12-07 (retrospective, written 2026-12-13) — UI redesign, maps, cheaper model
+
+**I tried / expected:**
+
+**What happened:** Mobile pages were 590 px wide in a 361 px window (grid columns). A fake Mapbox token returned 403 and the first check missed it. On Haiku 5.5 the first plan cost about $0.011 (vs about $0.58 on Opus) but left out the notable festival.
+
+**What I did next:** Smit asked for a commercial-grade UI (Duffel, Atlas), Mapbox maps, and a cheaper model. Default model is now Haiku 5.5 (`WAYPOINT_MODEL` overrides). Missing notable events became a check that sends the plan back, not a prompt change.
+
+**What Claude or another person contributed:** Claude rewrote the design system and components, added mapbox-gl with a sketch fallback, and the model switch. Prices taken from the Claude API model reference, not a bill.
+
+**What I understand now / still do not understand:**
+
+**Evidence and next step:** Commits `35d58d5`, `ee4046c`, `ac9f9d3`.
+
+---
+
+## Entry
+
+**Date and what I was working on:** 2026-12-10 (retrospective, written 2026-12-13) — MCP servers, enforced checks, eval
+
+**I tried / expected:**
+
+**What happened:** Building the controlled-failure switch showed the edit checker's errors were displayed but not enforced: an edit that changed another day could still be approved. Incident: a Claude subagent printed the real API keys from backend/.env into its own tool output (a redaction that did not work on macOS, then `docker-compose config`). They stayed in the local transcript.
+
+**What I did next:** Smit chose: build the MCP servers, keep one agent and SQLite, make the README match what exists; run the eval live. Checks are now enforced before the gate and again at approval. Held-out cases were hashed and committed before any run. Keys: rotation recommended.
+
+**What Claude or another person contributed:** Claude built the MCP servers and CI with two subagents, the eval runner, the one-shot baseline, and wrote the held-out cases (not Smit, and after the planner had been tuned on dev cities).
+
+**What I understand now / still do not understand:**
+
+**Evidence and next step:** Commits `035a519`, `4afcf23`; eval/heldout/SEAL.md; backend/waypoint/faults.py; tests `ControlledFailure`. Open: the live controlled-failure trigger and its prediction.
+
+---
+
+## Entry
+
+**Date and what I was working on:** 2026-12-10 (retrospective, written 2026-12-13) — eval results
+
+**I tried / expected:**
+
+**What happened:** Dev (Haiku, ~$0.16): agent 5/6 plans with 0 errors; baseline 1/6 free of check errors. An over-budget trip made the agent burn 20 calls; Haiku skipped the festival again; a "more relaxed" edit added a stop and passed every check. Held-out (~$0.11): agent 4/4, baseline 3/4, rules 3/4. Boston→Lisbon came back as a 41 km drive from the OSRM demo server, so every system left the $2,862 fare out.
+
+**What I did next:** Fixed on the dev set before running held-out: over-budget accepted with a warning when transport + lodging alone exceed it; festival sent back twice; empty GSA key. The Lisbon route bug was found via held-out, so it was fixed and logged but held-out was not re-run.
+
+**What Claude or another person contributed:** Claude ran the eval and wrote the fixes; Smit approved the spend (~$0.32 Claude total).
+
+**What I understand now / still do not understand:**
+
+**Evidence and next step:** Commit `1fc2b76`; eval/README.md; eval/failures/README.md (F1-F15). Open: the "more relaxed" edit that adds a stop (F11).
+
+---
+
+## Entry
+
+**Date and what I was working on:** 2026-12-10 (retrospective, written 2026-12-13) — trip page changes and hotels
+
+**I tried / expected:**
+
+**What happened:** Google Hotels, Kyoto Dec 11-14, 2 adults: 20 properties; `rate_per_night` $174 and `total_rate` $523 for 3 nights, so the total is one room for the whole stay.
+
+**What I did next:** Smit chose to remove all source links from the page (after Claude pointed out the professor's feedback asks for dated sources), and to hide unknown prices and hours on the schedule. Sources and unknowns stay in the API, tests and eval. Added hotels with a stated choice rule (4.0+ with 50+ reviews, within 3 km of stops, 3-star+, then cheapest).
+
+**What Claude or another person contributed:** Claude made the changes and wrote 3 hotel tests on a SYNTHETIC response.
+
+**What I understand now / still do not understand:**
+
+**Evidence and next step:** Commits `829a5fb`, `fa107bc`, `ae1634e`; backend/waypoint/providers/hotels.py. Open: whether Google prices 3+ adults in one room differently.
+
+---
+
+## Entry
+
+**Date and what I was working on:** 2026-12-13 — hotel pin, icons, Frictional audit
+
+**I tried / expected:**
+
+**What happened:** A trip starting Dec 11 got no hotels: Google returned HTTP 400 "check_in_date cannot be in the past" (today is Dec 13), and the page fell back to the guide listing. First Frictional audit: 0 log entries recognized (the log was not in the template), no LICENSE, no PREDICTIONS.md / VERIFICATION.md / CONTRIBUTIONS.md, README without Install/Tests/License/AI-use headings.
+
+**What I did next:** Smit asked for the hotel as a map pin, Lucide line icons instead of emoji, and removal of the "Planned by Claude"/version badges and the unpriced-items banner. Then asked Claude to run the Frictional audit and fix what it found.
+
+**What Claude or another person contributed:** Claude made the UI changes, ran the audit, rewrote this log into the course template from the session record, restructured the README headings, and drafted VERIFICATION.md and CONTRIBUTIONS.md from what was actually run. The reasoning fields here are left for Smit.
+
+**What I understand now / still do not understand:**
+
+**Evidence and next step:** Commits `9b4fd78`, `8170c4d`, `4778643`; Frictional reports in the session scratchpad. Next: Smit fills the expected/understanding fields and PREDICTIONS.md, then reruns the audit.
+
+---
+
+## Appendix: the original session record
+
+Written by Claude during the sessions, in order. Kept unchanged as the source for the entries above.
 
 - 2026-12-07 — Claude proposed narrowing to a Python CLI (reasons: course leans Claude + Python, 13 days left, rubric rewards evidenced modest work). **Rejected by Smit**: keeping the full web app (Next.js + FastAPI + multi-agent + MCP + AWS). Mitigation: strict build order and a Dec 14 cut line in ROADMAP.md.
 - 2026-12-07 — Chose "Claude drafts, Smit approves" for the gate. Claude drafted docs/CONTRACT.md, backend/tests/test_acceptance.py (26 tests) and SYNTHETIC fixtures/boston-lax/*. Ran `python3 -m unittest discover -s tests` from backend/: 27 ran, 26 errors (all ModuleNotFoundError, no code yet), 1 placeholder passed. Awaiting Smit's review before implementation.

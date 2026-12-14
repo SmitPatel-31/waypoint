@@ -157,3 +157,7 @@ The ten documents are in `packet/`. Also: STRANGER-RUN.md, SOURCES.md, FRICTIONA
 - **Building it:** most of the code, tests and first drafts of the docs were written by Claude (Claude Code, model Claude Opus 5.5) in Smit's sessions, at Smit's direction. Smit chose the scope and the trade-offs, added the API keys himself (they never went through chat), reviewed the app in the browser and asked for each commit. Who decided what, with dates and commits: CONTRIBUTIONS.md and FRICTIONAL.md.
 - **Inside the app:** Waypoint calls Claude (Haiku 5.5 by default) to draft plans and edits. Plain code checks every result, and a person approves every change at the gate.
 - Approvals in this repository were never made by Claude on Smit's behalf. Gate tests in the browser by Claude are labelled "UI test, not a human approval".
+
+## License
+Code: MIT (see LICENSE). Data shown by the app keeps its own licence: Wikivoyage text is CC BY-SA 4.0, photos carry their
+Wikimedia Commons licence, map and weather data are ODbL / CC BY; see SOURCES.md. The MIT licence does not cover them.

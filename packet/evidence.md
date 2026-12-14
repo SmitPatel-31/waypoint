@@ -31,6 +31,8 @@ _TODO (Smit): what you saw yourself in the browser (plan, edit drawer, approve/r
 browser checks are in FRICTIONAL.md and are not human observations._
 
 ## Links (each is a claim — open the target and confirm)
-- eval/README.md, eval/heldout/SEAL.md, eval/failures/README.md
+- eval/README.md, eval/heldout/SEAL.md, eval/failures/README.md, eval/deliberate/README.md
+- evidence/frictional/ — Frictional audits before and after, with the clean-container run receipt
+- VERIFICATION.md
 - backend/tests/
 - FRICTIONAL.md

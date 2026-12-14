@@ -7,7 +7,10 @@ _TODO (Smit): what this document is, why to read it, what it decided — plain l
 What I used, what I wrote, what Claude contributed (with dates), third-party licenses.
 
 ## Links (each is a claim — open the target and confirm)
-- _TODO_
+- CONTRIBUTIONS.md — decisions accepted, changed or rejected, with dates
+- FRICTIONAL.md — dated record of each session
+- backend/requirements.txt and frontend/package.json — packages
+- LICENSE — MIT, for the code only
 
 ## Third-party data and licenses (recorded 2026-12-07)
 - Wikivoyage content (place names, listing text, hours, prices, guide passages): CC BY-SA 4.0. Attribution
@@ -31,8 +34,21 @@ What I used, what I wrote, what Claude contributed (with dates), third-party lic
   large/medium airports with scheduled service: backend/data/airports.csv.
 - Python packages: fastapi, uvicorn, pydantic, anthropic (see backend/requirements.txt). Frontend: Next.js, React (package.json).
 
-## What Claude contributed (so far)
-- 2026-12-07: Claude (Opus 5.5, in Claude Code) drafted docs/CONTRACT.md and the acceptance tests (Smit
-  approved provisionally), wrote all backend and frontend code, the providers and the tests, and ran the live
-  checks listed in README "What ran". Smit chose the scope (full web app, backend first, live data) and
-  approved the contract.
+## What Smit wrote
+_For Smit: what you wrote or changed yourself (code, docs, decisions in your own words)._
+
+## What Claude contributed (Claude Opus 5.5 in Claude Code, at Smit's direction; details in CONTRIBUTIONS.md and FRICTIONAL.md)
+- 2026-12-07: drafted docs/CONTRACT.md and the acceptance tests (Smit approved provisionally), then wrote all backend
+  and frontend code, the providers and the tests, and ran the live checks listed in README "What ran". Smit chose the
+  scope (full web app, backend first, live data) and approved the contract. Also: fares, events with the notability
+  rule, the UI redesign, Mapbox maps, and the switch to Haiku 5.5.
+- 2026-12-10: the MCP servers and docker-compose/CI (two subagents), the enforced edit checks and the controlled-failure
+  switch, the eval runner, the one-shot baseline, the dev and held-out cases (Claude wrote them, not Smit), the eval
+  runs and fixes, the failure list, removal of source links and unknowns from the page (Smit's choices), and hotels.
+- 2026-12-13/14: hotel map pin, Lucide icons, removal of hero badges and the unpriced banner (Smit's choices); the
+  Frictional audit and its fixes (log rewritten into the course template, README sections, VERIFICATION.md,
+  CONTRIBUTIONS.md, PREDICTIONS.md questions, run spec, MIT LICENSE chosen by Smit); the deliberate failure cases
+  eval/deliberate (D1-D12); the docker-compose build and container check.
+- Inside the app at run time: Claude Haiku 5.5 (default) drafts plans and edits; Opus 5.5 was the default until
+  2026-12-07 afternoon.
+- New third-party package 2026-12-13: lucide-react (ISC licence), icons.

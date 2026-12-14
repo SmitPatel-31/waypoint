@@ -20,7 +20,7 @@ show what a stranger would get stuck on, because the person running it already k
   optional keys; planning Boston→Los Angeles 2027-03-08..11 through the frontend proxy returned a rules plan with 13
   stops, known cost $528.00, flight and train/bus fares "unavailable" (not guessed), drive priced from the stated
   fuel assumptions.
-- Not covered: Docker (`docker-compose up --build` never ran: the Docker daemon was off), the GitHub Actions run,
+- Not covered then: Docker (built and started on 2026-12-13/14, see README "What ran"), the GitHub Actions run,
   Windows/Linux, a person other than the builders.
 
 ## Links (each is a claim — open the target and confirm)

@@ -1,7 +1,7 @@
 # Predictions
 
 Write the "Before the run" part yourself, before running anything. Append "After the run"; never rewrite the part above it.
-The questions below were suggested by Claude on 2026-12-13 for two checks that have not been run yet; the answers are Smit's.
+The questions below were suggested by Claude on 2026-12-13 for two checks that have not been run yet; the answers are Smit's. (A docker-compose question was dropped on 2026-12-14 because Claude ran that check first, so a prediction would come after the result.)
 
 ## Before the run
 Date:
@@ -15,7 +15,7 @@ Prediction held:
 
 ## Before the run
 Date:
-Question: Will a clean clone build and start with `docker-compose up --build` and serve http://localhost:3000?
+Question: On the first push to GitHub, will the CI workflow (.github/workflows/ci.yml) pass both jobs?
 Expected result:
 Confidence and reason:
 ## After the run — append, do not rewrite above

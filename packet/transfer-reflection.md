@@ -10,4 +10,7 @@ _TODO (Smit): what this document is, why to read it, what it decided — plain l
 - Decision: ship / narrow / defer / stop — and why, citing evidence
 
 ## Links (each is a claim — open the target and confirm)
-- _TODO_
+- eval/README.md — what the evaluation showed
+- CONTRIBUTIONS.md — what Claude did and what Smit decided
+- FRICTIONAL.md — the dated log
+- packet/audit-note.md — reviewer findings and the Gap Account

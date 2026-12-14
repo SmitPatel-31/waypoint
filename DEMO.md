@@ -10,4 +10,7 @@ _TODO (Smit): what this document is, why to read it, what it decided — plain l
 - Shows: loop at __, tools at __, human gate at __
 
 ## Links (each is a claim — open the target and confirm)
-- _TODO_
+- README.md — "Where the agentic parts live" (what the recording should point at)
+- backend/waypoint/claude_agent.py — the loop
+- backend/waypoint/policy.py — the tool policy
+- frontend/app/components/GatePanel.tsx — the human gate

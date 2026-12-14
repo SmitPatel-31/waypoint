@@ -38,7 +38,7 @@ transport/itinerary/logistics orchestrator, and SQLite cache + in-memory trips i
 ## Toolchain (versions installed 2026-12-07)
 - Python 3.12.7 · fastapi 0.165.2 · uvicorn 0.56.0 · pydantic 2.14.4 · anthropic 2.17.0 (agent written; not yet run live)
 - Node 22.16.0 · npm 10.9.2 · Next.js 16.5.1 · React 19.3.1 · TypeScript 5
-- mcp 2.3.0 (MCP servers) · mapbox-gl 3.36.1 (optional maps) · GitHub Actions CI (`.github/workflows/ci.yml`, not yet run on GitHub) · no Postgres, no AWS
+- mcp 2.3.0 (MCP servers) · mapbox-gl 3.36.1 (optional maps) · GitHub Actions CI (`.github/workflows/ci.yml`, not yet run on GitHub) · Docker 28.1.1 (optional; images built 2026-12-13) · no Postgres, no AWS
 
 ## Install
 Needs Python 3.10+ (3.12 tested) and Node 20.9+ (22 tested). No API keys are needed to install, test or run the rules planner.
@@ -130,9 +130,20 @@ without API cost). Trips live in memory; `http://localhost:3000/?trip=<id>` reop
 - Clean-clone self-test (STRANGER-RUN.md): tests and a no-key plan pass from a fresh clone after one fix.
 - MCP servers answered live calls and are connected to Claude Code on Smit's machine.
 
+## What ran on 2026-12-13/14 (run by Claude in Smit's session)
+- Frictional audit (nikbearbrown/frictional `ad1df6f`) with `--run`: in a clean `python:3.12-slim` container the README's
+  install command, all 75 backend tests and the server start passed. Reports: `evidence/frictional/`.
+- Deliberate failure cases (`eval/deliberate/`): 12 inputs built to make it fail, written and committed before the
+  run; 12/12 failed safely on the rules planner (no Claude, no SerpApi).
+- Docker: `docker compose build` built both images (Docker 28.1.1). They were started by hand on ports 18000/13000
+  (3000/8000 were in use), with no keys: `/api/health` answered, the frontend served, and a Boston→Los Angeles trip
+  planned through the frontend container (rules, 13 stops, $528.00). `docker-compose up` itself, on its own ports,
+  was not run.
+
 ## What did not run / is not built
 - No stranger has run it yet; no demo recorded; Smit has not yet triggered the controlled failure on purpose.
-- Docker images were never built (daemon off); the GitHub Actions workflow has not run on GitHub; no AWS deploy.
+- The independent review of 2026-12-14 has findings Smit has not yet judged (evidence/review/).
+- The GitHub Actions workflow has not run on GitHub (nothing pushed yet); no AWS deploy.
 - 10 eval trips is a small sample; the held-out set had no notable events, and Claude, not Smit, wrote the cases.
 - Return-flight times are not looked up. Google lists mostly the coming weeks, so trips further out often show no
   events. Train/bus has no data. Travel time between stops is an estimate, not routed. Many Wikivoyage listings lack

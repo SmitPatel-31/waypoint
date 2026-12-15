@@ -28,6 +28,10 @@ from fastapi import HTTPException  # noqa: E402
 
 from waypoint import api, policy, trips  # noqa: E402
 
+# Since 2026-12-15 trips belong to the session that created them (api.py session middleware). The handlers are called
+# directly here, so act as one fixed session, as a single browser would be.
+api._owner.set("eval-deliberate-session")
+
 HERE = Path(__file__).resolve().parent
 SPEC = json.loads((HERE / "cases.json").read_text())
 

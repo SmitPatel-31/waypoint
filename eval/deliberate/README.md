@@ -39,3 +39,13 @@ and changes nothing it should not.
   matches its source (unit tests cover the parsers).
 - The gate cases are scripted: "eval-deliberate (scripted, not a human approval)" is the decider's name, not a person.
 - Cases written by the builder (Claude) test the failures the builder thought of.
+
+## Rerun after the review fixes (2026-12-15)
+- First rerun: **5/12**. D5–D11 all failed with "unknown trip". Cause: the runner, not the app. Since the review fixes,
+  a trip belongs to the browser session that created it (`api.py` session middleware), and the runner called the
+  handlers with no session. That failure record was overwritten by the next run (same minute, same filename); this note
+  is the only record of it.
+- Runner fixed to act as one fixed session (`api._owner.set(...)`), then rerun: **12/12 failed safely**
+  (`results/2026-12-15T2029Z.json`). D4 now counts 10 lines and leaves 5 unpriced, because GSA per-diem ceilings are no
+  longer counted as known costs (review finding 10).
+- Not tested here: that a *different* session cannot see or approve the trip. `backend/tests/test_review.py` covers that.

@@ -49,6 +49,8 @@ def create(trip_in, client=None, engine=None):
             run["fallback"] = "rules planner used because the Claude run did not produce an accepted plan"
         plan = build_plan(data, rules_selection(data), "rules")
         run["status"] = run["status"] or "done"
+    if any(i["level"] == "error" for i in validate(plan, data["trip"])):
+        run["status"] = "draft_with_errors"
     tid = uuid.uuid4().hex[:8]
     TRIPS[tid] = {"data": data, "plan": plan, "version": 1, "history": [], "runs": [{"kind": "plan", **run}]}
     return view(tid)
@@ -68,6 +70,7 @@ def view(tid):
 
 def propose_edit(tid, day, request, client=None, engine=None):
     t = TRIPS[tid]
+    base_version = t["version"]
     d, plan = t["data"], t["plan"]
     if day not in {x["day"] for x in plan["days"]}:
         return {"status": "bad_request", "message": f"no day {day}"}
@@ -110,7 +113,8 @@ def propose_edit(tid, day, request, client=None, engine=None):
         run["status"] = "no_change"
         return {"status": "no_change", "message": "The editor found nothing to change on that day, so there is nothing to approve.",
                 "trace": run.get("trace", [])}
-    proposal = {"trip_id": tid, "base_version": t["version"], "day": day, "request": request, "diff": diff, "plan": new}
+    proposal = {"trip_id": tid, "base_version": base_version, "day": day, "request": request, "diff": diff, "plan": new}
+    proposal.update(budget_before=compute(plan, d["trip"]), budget_after=compute(new, d["trip"]))
     g = open_gate(proposal)
     GATES[g["gate_id"]] = g
     return {"status": run["status"], "engine": engine, "trace": run.get("trace", []), "gate_id": g["gate_id"],
@@ -133,7 +137,7 @@ def decide_gate(gid, decision, seen, by):
             r["status"], r["detail"] = "blocked_by_checks", ", ".join(sorted({e["code"] for e in recheck}))
         else:
             t["plan"], t["version"] = copy.deepcopy(prop["plan"]), t["version"] + 1
-    if r["status"] != "deferred":
+    if r["status"] != "deferred" and r["seen_sha256"] == g["sha256"]:
         GATES.pop(gid, None)
     rec = {**r, "trip_id": prop["trip_id"], "day": prop["day"], "request": prop["request"]}
     t["history"].append(rec)

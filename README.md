@@ -78,8 +78,10 @@ MCP servers: see `mcp/README.md`. Eval: `backend/.venv/bin/python eval/run_eval.
 
 ### Example: the live API (any city)
 ```bash
-curl -s -X POST localhost:8000/api/trips -H 'Content-Type: application/json' -d '{"origin":"Boston, MA","destination":"Los Angeles, CA","start_date":"2027-03-08","end_date":"2027-03-11","travelers":2,"budget":2500,"pace":"moderate","interests":["museums","food","views"]}'
+jar=$(mktemp)
+curl -s -c "$jar" -X POST localhost:8000/api/trips -H 'Content-Type: application/json' -d '{"origin":"Boston, MA","destination":"Los Angeles, CA","start_date":"2027-03-08","end_date":"2027-03-11","travelers":2,"budget":2500,"pace":"moderate","interests":["museums","food","views"]}'
 ```
+Keep the same cookie for each follow-up request with `curl -b "$jar"`. Delete the temporary cookie file when finished.
 Then `POST /api/trips/{id}/edit` with `{"day":2,"request":"make day 2 more relaxed"}`, and
 `POST /api/trips/gate/{gate_id}/decide` with `{"decision":"approve","seen_sha256":"<sha256 shown>","by":"<name>"}`.
 The Next.js page (http://localhost:3000) uses these same endpoints: plan form, transport cards, itinerary (sources are kept in the API response, not shown on the page since 2026-12-10), budget lines, a day map sketch, before-you-go, the edit box, and the gate panel that shows the diff and its SHA-256.
@@ -161,7 +163,7 @@ without API cost). Trips live in memory; `http://localhost:3000/?trip=<id>` reop
 | Memory / state | trip versions in memory (`trips.py` `TRIPS`); SQLite API cache (`net.py`); decision log `backend/var/decisions.jsonl` | built; trips are lost on restart |
 | Stop condition (not "the model said done") | only an accepted `submit_*` (zero checker errors) is `done`; budget, refusal or truncation stop otherwise | built |
 | Independent checks, enforced | `edit.py` `check_edit` + `validator.py`; a failing edit never opens a gate (`trips.py:102`) and approval re-checks (`trips.py:133`) | built 2026-12-10 |
-| Human gate bound to what the approver saw | `gate.py:19` SHA-256 of the proposal, `gate.py:28` decide (stale view if the hash differs), `GatePanel.tsx` drawer | built |
+| Gate bound to the proposal and creating session | `gate.py:19` SHA-256 of the proposal, `gate.py:28` decide (stale view if the hash differs), `GatePanel.tsx` drawer | built |
 | Controlled failure switch | `faults.py` (`WAYPOINT_FAULT=edit_touches_other_day`), test `ControlledFailure` | built; the live trigger is Smit's step |
 
 ## Packet
@@ -175,3 +177,22 @@ The ten documents are in `packet/`. Also: STRANGER-RUN.md, SOURCES.md, FRICTIONA
 ## License
 Code: MIT (see LICENSE). Data shown by the app keeps its own licence: Wikivoyage text is CC BY-SA 4.0, photos carry their
 Wikimedia Commons licence, map and weather data are ODbL / CC BY; see SOURCES.md. The MIT licence does not cover them.
+
+## Review limits (2026-12-15)
+
+Both edit routes check proposals before review and again at approval. A signed session cookie ties the decision to the browser that created the trip. It can’t establish who read the proposal. Paid searches have daily limits. Keep the demo local.
+
+### Local access and usage limits
+
+Use one backend process. Trips and the signing key live in memory. Restarting the backend clears both. Docker Compose publishes the two ports on loopback only. Keep the frontend local too. For an optional password, set `WAYPOINT_PASSWORD` in the backend environment, restart and authenticate as `waypoint` (HTTP Basic). Use TLS outside localhost. Health stays public. A shared password does not identify individual reviewers.
+
+Daily limits reset at midnight UTC. The SQLite cache stores counts across restarts. Cache hits skip the search charge. A failed provider attempt can still consume a slot.
+
+| Provider | Shared attempts | Per browser session |
+|---|---|---|
+| SerpApi | `WAYPOINT_SERPAPI_DAILY=30` | `WAYPOINT_SERPAPI_SESSION_DAILY=15` |
+| Anthropic planner/editor | `WAYPOINT_ANTHROPIC_DAILY=60` | `WAYPOINT_ANTHROPIC_SESSION_DAILY=30` |
+
+Set either shared limit to zero to disable new calls for that provider. MCP uses the shared search count when it shares the cache. Separate evaluation scripts can make their own model calls. Each app model run stops at 32,000 output tokens, checks cumulative input use before the next call at 150,000 tokens and processes at most 32 tool calls per response. A single call can cross the input threshold. These limits don’t guarantee a dollar ceiling.
+
+A first plan with validation errors is saved as a draft with run status `draft_with_errors`. Review its issues before relying on it. Ambiguous hours and prices stay unknown. A GSA ceiling is an estimate excluded from the known total.

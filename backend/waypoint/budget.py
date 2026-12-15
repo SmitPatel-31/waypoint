@@ -6,6 +6,8 @@ def _price(plan, fact_id):
     f = plan.get("facts", {}).get(fact_id)
     if not f or f.get("kind") != "price":
         return None, "missing"
+    if f.get("status") == "estimate":
+        return None, "estimate"
     if f.get("status") != "ok" or f.get("amount") is None:
         return None, "unavailable"
     return float(f["amount"]), "ok"
@@ -16,10 +18,10 @@ def compute(plan, trip):
 
     def add(label, fact_id, multiplier=1):
         amount, status = _price(plan, fact_id)
-        if status == "unavailable":
+        if status in {"estimate", "unavailable"}:
             if fact_id not in unpriced:
                 unpriced.append(fact_id)
-            lines.append({"label": label, "fact": fact_id, "amount": None, "status": "unavailable"})
+            lines.append({"label": label, "fact": fact_id, "amount": None, "status": status})
             return
         if status == "missing":
             lines.append({"label": label, "fact": fact_id, "amount": None, "status": "missing"})

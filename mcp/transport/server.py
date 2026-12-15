@@ -98,7 +98,7 @@ def _drive_estimate(origin, destination):
 def nearest_airports(city: str) -> dict[str, Any]:
     """Airports with scheduled service nearest a city (e.g. "Boston, MA"): large ones within 150 km plus
     medium ones within 60 km, nearest first, with distance in km. Source: OurAirports (public domain)."""
-    return guarded("search_flights", _nearest_airports, city)
+    return guarded("nearest_airports", _nearest_airports, city)
 
 
 @mcp.tool(annotations=READ_ONLY)
@@ -107,7 +107,7 @@ def flight_fares(origin: str, destination: str, depart: str, return_date: str, a
     cheapest first. Dates YYYY-MM-DD. Prices are USD for the whole party of `adults`. Without SERPAPI_KEY
     (or with no quota left) the price is reported as unavailable, never estimated. Each call may spend one
     SerpApi search (results are cached 12 h)."""
-    return guarded("search_flights", _flight_fares, origin, destination, depart, return_date, adults)
+    return guarded("flight_fares", _flight_fares, origin, destination, depart, return_date, adults)
 
 
 @mcp.tool(annotations=READ_ONLY)

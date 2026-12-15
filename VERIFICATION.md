@@ -79,6 +79,6 @@ Smit's prediction first.
 
 ## Sign-off
 
-**Reviewer:**
+**Reviewer:** Pending independent human review. Smit Patel owns the handoff. Sign-off withheld as of 2026-12-15.
 
 **Handoff owner:** Smit Patel

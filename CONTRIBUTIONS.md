@@ -7,7 +7,7 @@ Drafted by Claude on 2026-12-13 from FRICTIONAL.md and the git history. The sect
 OurAirports (public domain), ECB rates via Frankfurter, GSA per diem, SerpApi (Google Flights, Events, Hotels; key
 needed). Libraries: see backend/requirements.txt and frontend/package.json. Full list with dates: SOURCES.md.
 
-**What I personally attempted or built:**
+**What I personally attempted or built:** I chose the browser flow, set up the provider keys and decided which parts of the original pitch to keep. I asked for a hotel on the map because a name in the Stay tile didn’t tell me how far I’d be traveling each morning.
 
 **What Claude contributed:** Claude Code (model Claude Opus 5.5) wrote most of the code, tests and first drafts of the
 docs in Smit's sessions on 2026-12-07, 2026-12-10 and 2026-12-13, at Smit's direction. Inside the app, Waypoint calls
@@ -25,7 +25,7 @@ Claude Haiku 5.5 (Opus 5.5 before 2026-12-07 afternoon) to draft plans and edits
 
 **Other people:** none recorded.
 
-**What I can explain / what remains unclear:**
+**What I can explain / what remains unclear:** I can trace a day edit from the proposed stops through the comparison and the version check. I’m less sure about room pricing for three adults. The search assumes two per room, so I wouldn’t quote that group a final price.
 
 **Evidence:** commits in `git log` (all authored by Smit Patel; every commit except `b4c8749`, the launch configuration
 added 2026-12-13, carries a `Co-Authored-By: Claude Opus 5.5` line because Claude made it at Smit's request); FRICTIONAL.md entries; eval/README.md.

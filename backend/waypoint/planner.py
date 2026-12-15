@@ -131,11 +131,11 @@ def lodging_fact(data, place, rooms):
     if place and place.get("price"):
         f = price_fact(place, 1)
         f["amount"] = round(f["amount"] * rooms, 2)
-        f["basis"] = f"median-priced lodging listing in the guide ({f['basis']}) x {rooms} room(s); check availability"
+        f["basis"] = f"lodging listing in the guide ({f['basis']}) x {rooms} room(s); check availability"
         return f
     pd = data.get("perdiem")
     if pd and pd.get("lodging_per_night"):
-        return {"kind": "price", "currency": "USD", "amount": float(pd["lodging_per_night"]) * rooms, "status": "ok",
+        return {"kind": "price", "currency": "USD", "amount": float(pd["lodging_per_night"]) * rooms, "status": "estimate",
                 "estimate": True, "basis": f"ESTIMATE: GSA federal lodging ceiling {pd['area']} "
                                            f"${pd['lodging_per_night']}/night x {rooms} room(s)",
                 "source": pd["source"], "url": pd["url"], "retrieved_on": pd["retrieved_on"]}
@@ -220,6 +220,8 @@ def build_plan(data, selection, engine):
         facts["f-lodging"] = hotel_fact(data, h, rooms, why)
     else:
         lodge = by_id.get(selection.get("lodging_id")) if selection.get("lodging_id") else lodging_choice(data, used_areas)
+        if lodge and lodge.get("kind") != "sleep":
+            raise ValueError("lodging_id must identify a sleep listing")
         facts["f-lodging"] = lodging_fact(data, lodge, rooms)
     arr = flight_arrival(data) if mode == "flight" else None
     # nights in a bed: from the landing date (not the trip start) to the last day

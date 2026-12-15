@@ -1,7 +1,7 @@
 # Sources
 
 ## Executive summary
-_TODO (Smit): what this document is, why to read it, what it decided — plain language._
+The MIT license covers the code. The guide text, photos and map data have their own terms. I kept the credits on the page when I took the individual source links off the schedule.
 
 ## Content
 What I used, what I wrote, what Claude contributed (with dates), third-party licenses.
@@ -14,7 +14,7 @@ What I used, what I wrote, what Claude contributed (with dates), third-party lic
 
 ## Third-party data and licenses (recorded 2026-12-07)
 - Wikivoyage content (place names, listing text, hours, prices, guide passages): CC BY-SA 4.0. Attribution
-  is shown on every fact (page + revision link). Any redistributed excerpt keeps that license.
+  is stored with the facts in the API. The schedule hides individual links. Any redistributed excerpt keeps that license.
 - Destination photo: the Wikivoyage page banner ({{pagebanner}}), fetched from Wikimedia Commons with its artist and
   license (shown on the photo as a credit link to the file page). Licenses vary per file (often CC BY-SA).
 - Mapbox GL JS (mapbox-gl, npm) and Mapbox map tiles: only with the user's own public token; Mapbox and
@@ -35,7 +35,7 @@ What I used, what I wrote, what Claude contributed (with dates), third-party lic
 - Python packages: fastapi, uvicorn, pydantic, anthropic (see backend/requirements.txt). Frontend: Next.js, React (package.json).
 
 ## What Smit wrote
-_For Smit: what you wrote or changed yourself (code, docs, decisions in your own words)._
+My launch configuration is in commit `b4c8749`. I also set the scope for the web app and asked for the cheaper default model, a hotel pin and fewer links on the schedule. The dated log records those requests separately from the implementation.
 
 ## What Claude contributed (Claude Opus 5.5 in Claude Code, at Smit's direction; details in CONTRIBUTIONS.md and FRICTIONAL.md)
 - 2026-12-07: drafted docs/CONTRACT.md and the acceptance tests (Smit approved provisionally), then wrote all backend

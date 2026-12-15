@@ -31,6 +31,6 @@ def decide(gate, decision, seen_sha256, by):
     if not by or not str(by).strip():
         raise ValueError("a named person must decide")
     at = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    status = DECISIONS[decision] if seen_sha256 == gate["sha256"] else "stale_view"
+    status = DECISIONS[decision] if seen_sha256 == gate["sha256"] == digest(gate["proposal"]) else "stale_view"
     return {"gate_id": gate["gate_id"], "status": status, "by": by, "at": at,
             "sha256": gate["sha256"], "seen_sha256": seen_sha256}

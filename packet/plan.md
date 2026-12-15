@@ -1,7 +1,7 @@
 # Plan
 
 ## Executive summary
-_TODO (Smit): what this document is, why to read it, what it decided — plain language._
+Waypoint gathers the trip data first, then builds a schedule from those options. When a model run fails, the rules planner can still produce a trip. Check the run history to tell which happened.
 
 ## Content
 _Content drafted by Claude on 2026-12-10 from the code at that date; Smit to check each line against the code before signing._
@@ -34,3 +34,7 @@ the checks never reaches the gate; a stale or mismatched hash applies nothing.
 - backend/waypoint/claude_agent.py — Agent._loop, plan, edit
 - backend/waypoint/validator.py, backend/waypoint/edit.py
 - FRICTIONAL.md — measured costs
+
+## Review limits (2026-12-15)
+
+Both edit routes check proposals before review and again at approval. A signed session cookie ties the decision to the browser that created the trip. It can’t establish who read the proposal. Paid searches have daily limits. Keep the demo local.

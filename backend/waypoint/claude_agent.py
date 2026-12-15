@@ -99,9 +99,10 @@ def _compact_place(p, day_iso):
 class Agent:
     def __init__(self, data, client=None, max_steps=10, effort="medium"):
         self.data, self.max_steps, self.effort = data, max_steps, effort
+        self.metered = client is None
         if client is None:
             import anthropic
-            client = anthropic.Anthropic()
+            client = anthropic.Anthropic(max_retries=0)
         self.client = client
         self.dates = trip_dates(data["trip"])
         self.trace, self.usage = [], {"model": model_id(), "input_tokens": 0, "output_tokens": 0, "calls": 0}
@@ -142,8 +143,14 @@ class Agent:
         for step in range(1, self.max_steps + 1):
             model = model_id()
             extra = {} if model.startswith(NO_SERVER_FALLBACK) else {"betas": [FALLBACK_BETA], "fallbacks": "default"}
+            remaining = 32000 - self.usage["output_tokens"]
+            if remaining <= 0 or self.usage["input_tokens"] >= 150000:
+                return {"status": "budget_exhausted"}
+            if self.metered:
+                from .net import reserve_call
+                reserve_call("anthropic")
             resp = self.client.beta.messages.create(
-                model=model, max_tokens=16000, system=system, tools=tools, messages=messages,
+                model=model, max_tokens=min(16000, remaining), system=system, tools=tools, messages=messages,
                 thinking={"type": "adaptive"}, output_config={"effort": self.effort}, **extra)
             self.usage["calls"] += 1
             u = getattr(resp, "usage", None)
@@ -158,6 +165,8 @@ class Agent:
                 return {"status": "max_tokens"}
             messages.append({"role": "assistant", "content": resp.content})
             uses = [b for b in resp.content if getattr(b, "type", None) == "tool_use"]
+            if len(uses) > 32:
+                return {"status": "budget_exhausted"}
             if not uses:
                 self.trace.append({"step": step, "status": "no_tool_call"})
                 messages.append({"role": "user", "content": "You have not submitted. Call the submit tool with your proposal."})
@@ -224,6 +233,9 @@ class Agent:
             shape = self._check_shape(inp["days"], n)
             if shape:
                 return False, {"errors": shape}, None
+            lodging = inp.get("lodging_id")
+            if lodging is not None and not any(p["id"] == lodging and p["kind"] == "sleep" for p in data["places"]):
+                return False, {"errors": [{"code": "invalid_lodging", "detail": "choose a sleep listing or null"}]}, None
             p = build_plan(data, {"days": inp["days"], "lodging_id": inp.get("lodging_id"), "transport_mode": mode}, "claude")
             issues = validate(p, trip)
             used = {b["place_id"] for d in inp["days"] for b in d["blocks"]}

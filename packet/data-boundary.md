@@ -1,7 +1,7 @@
 # Data boundary
 
 ## Executive summary
-_TODO (Smit): what this document is, why to read it, what it decided — plain language._
+A trip includes dates and locations that can go to outside providers. Restarting clears the in-memory itinerary, but cached responses and saved evaluation files can stay on disk.
 
 ## Content
 _Content drafted by Claude on 2026-12-10 from the code at that date; Smit to check each line against the code before signing._

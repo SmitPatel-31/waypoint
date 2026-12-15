@@ -28,10 +28,14 @@ def _parse_price(text, default_currency=None):
     """-> {"amount": float, "currency": "USD", "basis": "..."} or None."""
     if not text or not text.strip():
         return None
+    if FREE.search(text) and (re.search(r"\d", text) or re.search(r"\b(for|except|unless|before|after|with|on|if)\b", text, re.I)):
+        return None
     if FREE.search(text):
         return {"amount": 0.0, "currency": default_currency or "USD", "basis": "listed as free"}
     m = SYM.search(text)
     if m:
+        if m.group(1) == "$" and default_currency and default_currency.upper() != "USD":
+            return None
         return {"amount": float(m.group(2).replace(",", "")), "currency": SYMBOLS[m.group(1)],
                 "basis": f"first price in listing text: {m.group(0)}", "_end": m.end()}
     m = YEN.search(text)

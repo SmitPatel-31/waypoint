@@ -1,7 +1,7 @@
 # Artifact
 
 ## Executive summary
-_TODO (Smit): what this document is, why to read it, what it decided — plain language._
+Start without keys to try the rules planner and the day editor. A working page alone won’t tell you which planner ran, so check the engine recorded with the trip.
 
 ## Content
 _Content drafted by Claude on 2026-12-10 from the code at that date; Smit to check each line against the code before signing._

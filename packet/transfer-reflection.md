@@ -1,13 +1,21 @@
 # Transfer reflection
 
 ## Executive summary
-_TODO (Smit): what this document is, why to read it, what it decided — plain language._
+I’d narrow Waypoint to a local trip planner. I’d trust it to suggest a lighter day and still check the hotel, hours and total myself.
 
-## Content
-- What I will hand to an agent more readily:
-- What I will keep practicing:
-- What stays human:
-- Decision: ship / narrow / defer / stop — and why, citing evidence
+## What I’d hand off
+
+I’d give an agent the job of turning a saved provider response into a test. For hotels I’d ask it to show the calculation for one room over three nights, then change the number of rooms. I’d check the provider’s meaning of “total” myself. Getting the multiplication right is easy once that part is clear.
+
+## What I need to practice
+
+I want to get better at following one value all the way to the page. Take “Free for children” in a listing. Once the parser turns that into zero, the budget can add up perfectly and still be wrong for me. I’d start my next set of tests with messy listings like that one.
+
+I’d also keep the decision about what the traveler sees. I asked to hide missing prices because the schedule felt crowded. Now I’d put the number of unpriced items beside the total. That’s where I’d want to know before splitting costs with friends.
+
+## Decision
+
+**Narrow.** Keep the local demo and one-day edits. All four held-out edits made the requested day lighter, but the one-shot baseline did that too. The stronger reason to keep the checks is what happened when a stop disappeared from day 1. Both routes now check edits and paid searches have limits. Before hosting I’d still want individual accounts and a way to verify who approved each edit.
 
 ## Links (each is a claim — open the target and confirm)
 - eval/README.md — what the evaluation showed

@@ -127,8 +127,8 @@ def parse_for_date(text, on: date):
             if a is None or b is None:
                 continue
             no_marks = not re.search(r"am|pm|noon|midnight|:", a_raw + b_raw, re.I)
-            if b <= a and no_marks and b <= 12 * 60:
-                b += 12 * 60  # "9-5" means 9:00-17:00
+            if no_marks and a <= 12 * 60 and b <= 12 * 60:
+                return {"status": "unknown", "reason": "ambiguous hours without AM or PM"}
             if b <= a:
                 b = 24 * 60  # closes after midnight: cap at end of day
             hits.append((a, b, days is None))

@@ -3,6 +3,8 @@ bounded retries on 429/5xx, and a SQLite cache. Every response carries its retri
 
 Set WAYPOINT_NET=0 to forbid network (tests); cached responses are still served.
 """
+from contextvars import ContextVar
+from . import policy
 import hashlib
 import json
 import os
@@ -75,14 +77,45 @@ def _key(url, body):
     return hashlib.sha256((url + "\n" + (body or "")).encode()).hexdigest()
 
 
+current_owner = ContextVar("current_owner", default=None)
+
+
+def reserve_call(service):
+    """Atomically charge attempts across app and MCP processes sharing the cache."""
+    default = {"serpapi": 30, "anthropic": 60}[service]
+    limit = int(os.getenv(f"WAYPOINT_{service.upper()}_DAILY", str(default)))
+    today = datetime.now(timezone.utc).date().isoformat()
+    with _db() as db:
+        db.execute("CREATE TABLE IF NOT EXISTS quota (day TEXT, service TEXT, used INTEGER, PRIMARY KEY(day, service))")
+        limits = [(service, limit)]
+        if current_owner.get():
+            per_session = int(os.getenv(f"WAYPOINT_{service.upper()}_SESSION_DAILY", str(default // 2)))
+            limits.append((service + ":" + current_owner.get(), per_session))
+        for key, cap in limits:
+            db.execute("INSERT OR IGNORE INTO quota VALUES (?, ?, 0)", (today, key))
+            changed = db.execute("UPDATE quota SET used = used + 1 WHERE day = ? AND service = ? AND used < ?",
+                                 (today, key, cap))
+            if not changed.rowcount:
+                raise ToolError("no_quota", f"{service} daily call limit reached", service)
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise ToolError("not_allowed", "provider redirects are disabled")
+
+
 def fetch_json(url, params=None, data=None, ttl_hours=24, headers=None, redact=()):
     """GET (or POST form `data`) and parse JSON. `redact` names query params to hide in the
     recorded URL (API keys)."""
     if params:
         url = url + "?" + urllib.parse.urlencode(params)
     host = urllib.parse.urlsplit(url).hostname
-    if host not in ALLOWED_HOSTS:
+    if urllib.parse.urlsplit(url).scheme != "https" or host not in ALLOWED_HOSTS:
         raise ToolError("not_allowed", f"host not allow-listed: {host}")
+    try:
+        service = policy.authorize_provider(host, params)
+    except policy.PermissionDenied as exc:
+        raise ToolError("not_allowed", str(exc), host) from exc
     shown = url
     for r in redact:
         if params and r in params:
@@ -101,6 +134,8 @@ def fetch_json(url, params=None, data=None, ttl_hours=24, headers=None, redact=(
 
     delay = 1.0
     for attempt in range(3):
+        if service == "serpapi":
+            reserve_call(service)
         with _lock:
             wait = MIN_INTERVAL.get(host, 0) - (time.monotonic() - _last.get(host, 0))
             if wait > 0:
@@ -109,9 +144,11 @@ def fetch_json(url, params=None, data=None, ttl_hours=24, headers=None, redact=(
         req = urllib.request.Request(url, data=body.encode() if body else None,
                                      headers={"User-Agent": UA, "Accept": "application/json", **(headers or {})})
         try:
-            with urllib.request.urlopen(req, timeout=25) as r:
+            with urllib.request.build_opener(NoRedirect()).open(req, timeout=25) as r:
                 raw = r.read().decode("utf-8")
             break
+        except ToolError:
+            raise
         except urllib.error.HTTPError as e:
             said = _error_text(e)
             if said and ("run out of searches" in said or "Invalid API key" in said):

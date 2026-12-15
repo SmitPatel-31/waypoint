@@ -26,7 +26,7 @@ class Hours(unittest.TestCase):
         self.assertEqual(h["windows"], [["12:00", "14:30"], ["17:30", "22:00"]])
 
     def test_bare_hours_and_osm(self):
-        self.assertEqual(parse_for_date("9-5", MON)["windows"], [["09:00", "17:00"]])
+        self.assertEqual(parse_for_date("9-5", MON)["status"], "unknown")
         self.assertEqual(parse_for_date("Mo-Fr 09:00-17:00; Sa 10:00-14:00", SAT)["windows"], [["10:00", "14:00"]])
 
     def test_past_midnight_is_capped(self):

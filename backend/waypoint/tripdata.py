@@ -56,6 +56,12 @@ def normalize_trip(t: dict) -> dict:
     if ccy not in BUDGET_CURRENCIES:
         raise ValueError(f"budget currency must be one of {', '.join(BUDGET_CURRENCIES)}")
     amount = float(t["budget"])
+    if not 0.1 <= float(t.get("mpg", 30)) <= 1000:
+        raise ValueError("mpg must be between 0.1 and 1000")
+    if not 0 <= float(t.get("gas_usd_per_gal", 3.50)) <= 1000:
+        raise ValueError("gas price must be between 0 and 1000")
+    if amount > 1e12:
+        raise ValueError("budget exceeds the supported range")
     if not amount > 0:
         raise ValueError("budget must be more than 0")
     entered = None

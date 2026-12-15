@@ -1,7 +1,7 @@
 # Stranger run
 
 ## Executive summary
-_TODO (Smit): what this document is, why to read it, what it decided — plain language._
+A clean install caught a type error that my working folder hid. I still need someone new to follow the README and show me where they get stuck.
 
 ## Content
 **No stranger has run it yet** (as of 2026-12-10). The roadmap's stranger run (a classmate, Dec 16) is Smit's step.
@@ -22,6 +22,10 @@ show what a stranger would get stuck on, because the person running it already k
   fuel assumptions.
 - Not covered then: Docker (built and started on 2026-12-13/14, see README "What ran"), the GitHub Actions run,
   Windows/Linux, a person other than the builders.
+
+## Next run
+
+Give the tester the README and a fresh checkout. Ask them to plan a trip and change one day. Record the date, commit, operating system, first command that stalls, what they expected and any help given. Check the saved trip together afterward and record the README change that would have helped.
 
 ## Links (each is a claim — open the target and confirm)
 - README.md — "Install", "Tests" and "Usage (run it)"

@@ -1,7 +1,7 @@
 # Evidence
 
 ## Executive summary
-_TODO (Smit): what this document is, why to read it, what it decided — plain language._
+The saved runs show what passed and where the checks fell short. The day 2 replay below uses synthetic data. A dated decision in the browser is still outstanding.
 
 ## Content
 _Content drafted by Claude on 2026-12-10; Smit to re-run at least one command in each section and add the human observations._
@@ -29,6 +29,12 @@ controlled-failure tests, and the MCP stdio tests.
 ### 4. Human observation
 _TODO (Smit): what you saw yourself in the browser (plan, edit drawer, approve/refuse), with the date. Claude's own
 browser checks are in FRICTIONAL.md and are not human observations._
+
+### Day 2 replay
+
+**Fixture result, 2026-12-15.** The prediction held. The fault dropped Lunch Place from day 1. The edit checker returned `immutable_day_changed` and `rejected_by_checks`. Zero gates opened. Clearing the switch and retrying opened one gate for day 2 alone. The saved plan matched the original at version 1 both times. See `evidence/day2-check.txt`. The live run remains separate.
+
+Run from `backend/` with `PYTHONPATH=.:tests .venv/bin/python ../evidence/day2-check.py`. The replay disables network access and replaces the disk logger for the test.
 
 ## Links (each is a claim — open the target and confirm)
 - eval/README.md, eval/heldout/SEAL.md, eval/failures/README.md, eval/deliberate/README.md

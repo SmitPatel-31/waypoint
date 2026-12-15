@@ -27,7 +27,7 @@ jobs:
         run: pip install -r requirements.txt
       - name: Unit and acceptance tests
         run: |
-          suites="tests.test_backend tests.test_acceptance tests.test_placeholder"
+          suites="tests.test_backend tests.test_acceptance tests.test_placeholder tests.test_review"
           if [ -f tests/test_mcp.py ]; then suites="$suites tests.test_mcp"; fi
           python -m unittest -q $suites
 

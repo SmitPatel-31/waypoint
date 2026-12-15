@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { TripInput } from "../types";
 import PlaceInput from "./PlaceInput";
 import { CarFront, Plane } from "lucide-react";
+import { CURRENCIES } from "../lib";
 
 const INTERESTS = ["museums", "history", "food", "outdoors", "views", "nightlife", "shows", "shopping", "family"];
 const PACES: TripInput["pace"][] = ["relaxed", "moderate", "packed"];
@@ -18,7 +19,7 @@ function plusDays(n: number) {
 export default function TripForm({ busy, compact, onSubmit }: { busy: boolean; compact?: boolean; onSubmit: (t: TripInput) => void }) {
   const [t, setT] = useState<TripInput>({
     origin: "Boston, MA", destination: "", start_date: plusDays(30), end_date: plusDays(33),
-    travelers: 2, budget: 2500, pace: "moderate", interests: ["museums", "food", "views"],
+    travelers: 2, budget: 2500, currency: "USD", pace: "moderate", interests: ["museums", "food", "views"],
     transport_mode: "auto", mpg: 30, gas_usd_per_gal: 3.5,
   });
   const [more, setMore] = useState(!compact);
@@ -37,8 +38,14 @@ export default function TripForm({ busy, compact, onSubmit }: { busy: boolean; c
           <input type="date" required value={t.end_date} min={t.start_date} onChange={(e) => set("end_date", e.target.value)} /></label>
         <label className="field"><span className="field-label">Travelers</span>
           <input type="number" min={1} max={8} value={t.travelers} onChange={(e) => set("travelers", Number(e.target.value))} /></label>
-        <label className="field"><span className="field-label">Budget, USD</span>
-          <input type="number" min={0} step={50} value={t.budget} onChange={(e) => set("budget", Number(e.target.value))} /></label>
+        <div className="field budget-field"><span className="field-label">Budget</span>
+          <div className="budget-input">
+            <select aria-label="Budget currency" value={t.currency} onChange={(e) => set("currency", e.target.value)}>
+              {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <input type="number" aria-label={`Budget in ${t.currency}`} min={1} step={t.currency === "JPY" || t.currency === "KRW" || t.currency === "INR" ? 1000 : 50}
+              value={t.budget} onChange={(e) => set("budget", Number(e.target.value))} />
+          </div></div>
         <div className="go">
           <button className="btn btn-primary btn-lg" disabled={busy || !t.destination.trim()}>
             {busy ? <><span className="spinner" style={{ width: 18, height: 18, borderColor: "rgb(255 255 255 / .35)", borderTopColor: "#fff" }} /> Planning</> : <>Plan trip <span aria-hidden>→</span></>}

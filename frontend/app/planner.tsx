@@ -9,7 +9,7 @@ import Itinerary, { DayNav, SILENT } from "./components/Itinerary";
 import Transport from "./components/Transport";
 import Stay from "./components/Stay";
 import TripForm from "./components/TripForm";
-import { api, usd } from "./lib";
+import { api, money, setDisplayCurrency } from "./lib";
 import type { Health, Proposal, TripInput, TripView } from "./types";
 import { X } from "lucide-react";
 
@@ -96,6 +96,9 @@ export default function Planner() {
   const warnings = view ? view.issues.filter((i) => i.level === "warning" && !SILENT.has(i.code)) : [];
   const errors = view ? view.issues.filter((i) => i.level === "error") : [];
   const stops = view ? view.plan.days.reduce((n, d) => n + d.blocks.length, 0) : 0;
+  // Show amounts in the currency the budget was typed in (rate recorded with the trip); everything is stored in USD.
+  const entered = view?.trip.budget.entered ?? null;
+  setDisplayCurrency(entered?.currency ?? "USD", entered ? 1 / entered.rate_to_usd : 1);
   const fare = view?.transport_options.find((o) => o.mode === view.plan.transport.mode)?.price;
   const ideas = view ? [`make day ${editDay} more relaxed`, ...(view.claude_available ? [`swap day ${editDay} to museums and keep lunch`, `add a food market to day ${editDay}`] : [])] : [];
 
@@ -130,7 +133,7 @@ export default function Planner() {
           <b>{view.origin?.name ?? view.trip.origin} → {view.destination.name}</b><span className="sep">·</span>
           <span className="small">{fmt(view.trip.start_date)} – {fmt(view.trip.end_date)}</span><span className="sep">·</span>
           <span className="small">{view.trip.travelers} traveler{view.trip.travelers > 1 ? "s" : ""}</span><span className="sep">·</span>
-          <span className="small">{usd(view.budget.budget)} budget</span>
+          <span className="small">{money(view.budget.budget)} budget</span>
           <button className="btn btn-ghost btn-sm" onClick={() => setEditSearch(true)}>Edit search</button>
         </div>
       )}
@@ -170,8 +173,8 @@ export default function Planner() {
           </section>
 
           <div className="statbar">
-            <div className="stat"><div className="k">Known cost</div><div className={`v ${view.budget.total > view.budget.budget ? "bad" : ""}`}>{usd(view.budget.total)}</div><div className="s">of {usd(view.budget.budget)}{view.budget.incomplete ? " · incomplete" : ""}</div></div>
-            <div className="stat"><div className="k">Getting there</div><div className="v">{fare?.status === "ok" ? usd(fare.usd) : "—"}</div><div className="s" style={{ textTransform: "capitalize" }}>{view.plan.transport.mode}{fare?.status === "ok" ? " · round trip" : " · price unavailable"}</div></div>
+            <div className="stat"><div className="k">Known cost</div><div className={`v ${view.budget.total > view.budget.budget ? "bad" : ""}`}>{money(view.budget.total)}</div><div className="s">of {money(view.budget.budget)}{view.budget.incomplete ? " · incomplete" : ""}</div></div>
+            <div className="stat"><div className="k">Getting there</div><div className="v">{fare?.status === "ok" ? money(fare.usd) : "—"}</div><div className="s" style={{ textTransform: "capitalize" }}>{view.plan.transport.mode}{fare?.status === "ok" ? " · round trip" : " · price unavailable"}</div></div>
             <div className="stat"><div className="k">Stay</div><div className="v">{view.plan.lodging.nights} night{view.plan.lodging.nights === 1 ? "" : "s"}</div><div className="s">{view.plan.lodging.name ?? "no priced lodging"}</div></div>
             <div className="stat"><div className="k">Plan</div><div className="v">{stops} stops</div><div className="s">{view.plan.days.length} days · {notableCount(view)}</div></div>
           </div>
@@ -202,7 +205,7 @@ export default function Planner() {
             </div>
 
             <aside className="side">
-              <BudgetPanel budget={view.budget} plan={view.plan} />
+              <BudgetPanel entered={entered} budget={view.budget} plan={view.plan} />
               <div className="card edit">
                 <div className="kicker">Change one day</div>
                 <h3 style={{ margin: "4px 0 10px" }}>What should be different?</h3>

@@ -529,3 +529,41 @@ class Hotels(unittest.TestCase):
             with self.assertRaises(ToolError):
                 hotels.search("Testville", date(2027, 3, 8), date(2027, 3, 9), 2)
 
+
+class BudgetCurrency(unittest.TestCase):
+    """A budget typed in another currency is converted once to USD, and the rate is kept (ECB rate is mocked here)."""
+
+    def base(self, **kw):
+        return {"origin": "A", "destination": "B", "start_date": "2027-03-08", "end_date": "2027-03-09",
+                "travelers": 2, "budget": 80000, **kw}
+
+    def test_inr_budget_converted_and_recorded(self):
+        from unittest import mock
+        from waypoint import tripdata
+        rate = {"rate": 0.0118, "date": "2026-12-14", "source": "ECB reference rate via Frankfurter",
+                "url": "https://api.frankfurter.dev/v1/latest?base=INR&symbols=USD", "retrieved_on": "2026-12-15"}
+        with mock.patch.object(tripdata.fx, "rate", return_value=rate) as m:
+            t = tripdata.normalize_trip(self.base(currency="inr"))
+        m.assert_called_once_with("INR", "USD")
+        self.assertEqual(t["budget"]["currency"], "USD")
+        self.assertAlmostEqual(t["budget"]["amount"], 944.0)
+        self.assertEqual(t["budget"]["entered"]["amount"], 80000)
+        self.assertEqual(t["budget"]["entered"]["currency"], "INR")
+        self.assertEqual(t["budget"]["entered"]["rate_date"], "2026-12-14")
+
+    def test_usd_needs_no_rate(self):
+        from unittest import mock
+        from waypoint import tripdata
+        with mock.patch.object(tripdata.fx, "rate") as m:
+            t = tripdata.normalize_trip(self.base(budget=1500))
+        m.assert_not_called()
+        self.assertEqual(t["budget"]["amount"], 1500)
+        self.assertIsNone(t["budget"]["entered"])
+
+    def test_unknown_currency_and_nonpositive_budget_refused(self):
+        from waypoint.tripdata import normalize_trip
+        with self.assertRaises(ValueError):
+            normalize_trip(self.base(currency="XYZ"))
+        with self.assertRaises(ValueError):
+            normalize_trip(self.base(budget=0))
+

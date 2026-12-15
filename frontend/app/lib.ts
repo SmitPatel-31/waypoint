@@ -1,7 +1,15 @@
 import type { Fact, HoursFact, PriceFact } from "./types";
 
-export const usd = (n: number | null | undefined) =>
-  n === null || n === undefined ? "unavailable" : `$${n.toFixed(2)}`;
+// Every amount is stored and checked in USD. The page can show them in the currency the budget was typed in,
+// converted at the ECB rate recorded with the trip (setDisplayCurrency). The approval hash covers the USD plan.
+export const CURRENCIES = ["USD", "EUR", "GBP", "INR", "JPY", "CAD", "AUD", "CNY", "SGD", "CHF", "MXN", "KRW", "THB",
+  "NZD", "HKD", "ZAR", "BRL"] as const;
+let display = { ccy: "USD", perUsd: 1 };
+export function setDisplayCurrency(ccy: string, perUsd: number) { display = { ccy, perUsd }; }
+export const displayCurrency = () => display.ccy;
+export const money = (n: number | null | undefined) =>
+  n === null || n === undefined ? "unavailable"
+    : new Intl.NumberFormat("en-US", { style: "currency", currency: display.ccy, currencyDisplay: "narrowSymbol" }).format(n * display.perUsd);
 
 export async function api<T>(path: string, body?: unknown): Promise<T> {
   const r = await fetch(path, {

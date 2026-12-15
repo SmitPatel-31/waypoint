@@ -1,5 +1,5 @@
 import type { Block, Hotel, Issue, Plan } from "../types";
-import { hoursText, isHours, isPrice, usd, weekday } from "../lib";
+import { hoursText, isHours, isPrice, money, weekday } from "../lib";
 import DayMap from "./DayMap";
 import { CalendarX, Plane, Star } from "lucide-react";
 
@@ -31,7 +31,7 @@ export function BlockRow({ b, plan, mark, issues = [], n }: { b: Block; plan: Pl
         </div>
         {b.summary && <p className="stop-sum">{b.summary.split(" Why it is in the plan:")[0]}</p>}
         <div className="facts">
-          {priced && <span className="fact">{usd(price.amount)}</span>}
+          {priced && <span className="fact">{money(price.amount)}</span>}
           <span className="fact">{b.start}–{b.end}{isHours(hours) && !hUnknown ? ` · open ${hoursText(hours)}` : ""}</span>
           {b.area && <span className="fact">{b.area}</span>}
         </div>

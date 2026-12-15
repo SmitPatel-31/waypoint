@@ -83,6 +83,9 @@ curl -s -X POST localhost:8000/api/trips -H 'Content-Type: application/json' -d 
 Then `POST /api/trips/{id}/edit` with `{"day":2,"request":"make day 2 more relaxed"}`, and
 `POST /api/trips/gate/{gate_id}/decide` with `{"decision":"approve","seen_sha256":"<sha256 shown>","by":"<name>"}`.
 The Next.js page (http://localhost:3000) uses these same endpoints: plan form, transport cards, itinerary (sources are kept in the API response, not shown on the page since 2026-12-10), budget lines, a day map sketch, before-you-go, the edit box, and the gate panel that shows the diff and its SHA-256.
+The budget can be typed in USD, EUR, GBP, INR, JPY and 12 other currencies (`"currency":"INR"` in the API). It is
+converted once to USD at the ECB reference rate (Frankfurter), and the rate and its date are stored with the trip;
+planning, the checks and the approval hash all use USD, and the page shows amounts back in the typed currency at that rate.
 Add `"engine":"rules"` to either request to use the free rules planner/editor instead of Claude (for testing the UI
 without API cost). Trips live in memory; `http://localhost:3000/?trip=<id>` reopens one until the backend restarts.
 

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Hotel, Hotels, Plan } from "../types";
-import { usd } from "../lib";
+import { money } from "../lib";
 import { BedDouble } from "lucide-react";
 
 const stars = (n: number | null) => (n ? "★".repeat(Math.round(n)) : "");
@@ -51,8 +51,8 @@ export default function Stay({ hotels, plan }: { hotels?: Hotels | null; plan: P
             </div>
             <div className="hotel-foot">
               <div>
-                <div className="hotel-price">{usd(chosen.per_night)}<span className="muted small"> / night</span></div>
-                <div className="muted xs">{usd(chosen.per_night * rooms * hotels.nights)} for {hotels.nights} night{hotels.nights === 1 ? "" : "s"}
+                <div className="hotel-price">{money(chosen.per_night)}<span className="muted small"> / night</span></div>
+                <div className="muted xs">{money(chosen.per_night * rooms * hotels.nights)} for {hotels.nights} night{hotels.nights === 1 ? "" : "s"}
                   {rooms > 1 ? ` · ${rooms} rooms` : ""} · {hotels.check_in.slice(5)} → {hotels.check_out.slice(5)}</div>
               </div>
               {chosen.link && <a className="btn btn-ghost" href={chosen.link} target="_blank" rel="noreferrer">Hotel website ↗</a>}
@@ -71,7 +71,7 @@ export default function Stay({ hotels, plan }: { hotels?: Hotels | null; plan: P
                   <div className="hotel-name sm">{h.link ? <a href={h.link} target="_blank" rel="noreferrer">{h.name}</a> : h.name}</div>
                   <div className="muted xs">{stars(h.stars)}{h.rating != null ? ` · ★ ${h.rating.toFixed(1)}` : ""}{h.reviews ? ` (${h.reviews.toLocaleString()})` : ""}{h.km_to_stops != null ? ` · ${h.km_to_stops} km` : ""}</div>
                 </div>
-                <div className="hotel-price sm">{usd(h.per_night)}<span className="muted xs"> / night</span></div>
+                <div className="hotel-price sm">{money(h.per_night)}<span className="muted xs"> / night</span></div>
               </div>
             ))}
           </div>

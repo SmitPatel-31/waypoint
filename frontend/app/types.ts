@@ -68,7 +68,7 @@ export type Run = { kind: string; engine: string; status: string | null; trace?:
 export type Place = { name: string; admin1?: string; country?: string; country_code?: string; lat: number; lon: number; timezone?: string };
 
 export type TripInput = {
-  origin: string; destination: string; start_date: string; end_date: string; travelers: number; budget: number;
+  origin: string; destination: string; start_date: string; end_date: string; travelers: number; budget: number; currency: string;
   pace: "relaxed" | "moderate" | "packed"; interests: string[]; transport_mode: "auto" | "flight" | "drive";
   mpg: number; gas_usd_per_gal: number;
 };
@@ -82,7 +82,7 @@ export type Hotels = { options: Hotel[]; check_in: string; check_out: string; ni
   google_hotels_url: string | null; retrieved_at: string };
 
 export type TripView = {
-  trip_id: string; version: number; trip: TripInput & { budget: { amount: number; scope: string } };
+  trip_id: string; version: number; trip: TripInput & { budget: { amount: number; scope: string; entered?: BudgetEntered | null } };
   plan: Plan; budget: Budget; issues: Issue[]; transport_options: TransportOption[];
   destination: Place; origin: Place | null; before_you_go: BeforeYouGo; sources: Source[]; errors: ErrorRec[];
   history: Decision[]; runs: Run[]; claude_available: boolean;
@@ -105,3 +105,5 @@ export type EventItem = {
   venue?: string; type?: string; price_min?: number | null; currency?: string | null; url?: string;
   ticket_sellers?: string[]; notable?: boolean; notable_reason?: string;
 };
+
+export type BudgetEntered = { amount: number; currency: string; rate_to_usd: number; rate_date: string; source: string; url: string };

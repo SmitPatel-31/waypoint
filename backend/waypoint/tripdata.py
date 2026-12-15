@@ -38,6 +38,11 @@ def _pid(page, name):
     return "p-" + hashlib.sha1(f"{page}|{name}".encode()).hexdigest()[:8]
 
 
+# Currencies with an ECB reference rate (Frankfurter) that the budget can be typed in.
+BUDGET_CURRENCIES = ("USD", "EUR", "GBP", "INR", "JPY", "CAD", "AUD", "CNY", "SGD", "CHF", "MXN", "KRW", "THB",
+                     "NZD", "HKD", "ZAR", "BRL")
+
+
 def normalize_trip(t: dict) -> dict:
     start = date.fromisoformat(t["start_date"])
     end = date.fromisoformat(t["end_date"])
@@ -45,11 +50,26 @@ def normalize_trip(t: dict) -> dict:
         raise ValueError("end_date is before start_date")
     if (end - start).days > 13:
         raise ValueError("trips are limited to 14 days")
+    # The budget may be typed in another currency. Planning and every check stay in USD: the amount is converted once,
+    # at the ECB reference rate (Frankfurter), and the rate, its date and source are kept so the page can show it back.
+    ccy = str(t.get("currency") or "USD").upper()
+    if ccy not in BUDGET_CURRENCIES:
+        raise ValueError(f"budget currency must be one of {', '.join(BUDGET_CURRENCIES)}")
+    amount = float(t["budget"])
+    if not amount > 0:
+        raise ValueError("budget must be more than 0")
+    entered = None
+    budget_usd = amount
+    if ccy != "USD":
+        r = fx.rate(ccy, "USD")
+        budget_usd = round(amount * r["rate"], 2)
+        entered = {"amount": amount, "currency": ccy, "rate_to_usd": r["rate"], "rate_date": r["date"],
+                   "source": r["source"], "url": r["url"], "retrieved_on": r["retrieved_on"]}
     return {
         "origin": t["origin"].strip(), "destination": t["destination"].strip(),
         "start_date": start.isoformat(), "end_date": end.isoformat(),
         "travelers": max(1, min(8, int(t.get("travelers", 1)))),
-        "budget": {"amount": float(t["budget"]), "currency": "USD",
+        "budget": {"amount": budget_usd, "currency": "USD", "entered": entered,
                    "scope": "whole trip, whole party: round-trip transport + lodging + listed food and activity "
                             "prices; excludes local transit, shopping, tips and anything without a listed price"},
         "pace": t.get("pace", "moderate") if t.get("pace") in {"relaxed", "moderate", "packed"} else "moderate",

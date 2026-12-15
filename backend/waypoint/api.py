@@ -143,6 +143,7 @@ class LiveTripIn(BaseModel):
     end_date: str = (_date.today() + _td(days=33)).isoformat()
     travelers: int = 1
     budget: float = 1500.0
+    currency: str = "USD"  # the budget's currency; converted to USD at the ECB rate
     pace: str = "moderate"
     interests: list[str] = ["museums", "food", "views"]
     transport_mode: str = "auto"

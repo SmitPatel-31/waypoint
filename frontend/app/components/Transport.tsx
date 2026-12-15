@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Fare, TransportOption } from "../types";
-import { usd } from "../lib";
+import { money } from "../lib";
 import { CarFront, Plane, TrainFront, TriangleAlert, type LucideIcon } from "lucide-react";
 
 const ICON: Record<string, LucideIcon> = { flight: Plane, drive: CarFront, "train/bus": TrainFront };
@@ -29,7 +29,7 @@ function Offer({ f, chosen }: { f: Fare; chosen: boolean }) {
         </div>
       </div>
       <div className="offer-price">
-        <div className="p">{usd(f.price)}</div>
+        <div className="p">{money(f.price)}</div>
         <div className="t-sub">round trip, all travelers</div>
         {chosen && <span className="pill blue" style={{ marginTop: 6 }}>In your plan</span>}
       </div>
@@ -59,7 +59,7 @@ export default function Transport({ options, chosen }: { options: TransportOptio
             <div>
               <b>{o.mode}{o.mode === chosen ? " · in plan" : ""}</b>
               <span className="muted xs">
-                {o.price.status === "ok" ? usd(o.price.usd) : "price unavailable"}
+                {o.price.status === "ok" ? money(o.price.usd) : "price unavailable"}
                 {o.door_to_door_h != null ? ` · ${o.door_to_door_h} h` : ""}
                 {o.sensible === false ? " · too short to fly" : ""}
                 {o.price.assumption ? " · your fuel assumptions" : ""}

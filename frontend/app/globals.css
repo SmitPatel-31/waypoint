@@ -437,3 +437,9 @@ a.fact.src:hover { color: var(--blue); border-color: var(--blue); }
 .wx-day .ic { display: grid; place-items: center; color: var(--ink); min-height: 32px; }
 .hotel-photo.none { color: var(--muted); }
 .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
+/* Budget currency picker and rate note */
+.budget-input { display: flex; align-items: center; gap: 6px; }
+.field .budget-input select { flex: 0 0 auto; width: auto; height: 26px; border: 0; background: var(--surface-2); border-radius: 8px; padding: 4px 6px; font: 600 13px var(--sans); color: var(--ink); cursor: pointer; }
+.field .budget-input input { min-width: 4ch; flex: 1 1 auto; width: 100%; }
+.fx-note { margin: 10px 0 0; font-size: 12px; line-height: 1.4; color: var(--muted); }

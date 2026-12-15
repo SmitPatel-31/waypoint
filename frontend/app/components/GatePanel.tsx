@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Proposal, TripView } from "../types";
-import { api, usd, weekday } from "../lib";
+import { api, money, weekday } from "../lib";
 import { BlockRow } from "./Itinerary";
 import { Check, TriangleAlert, X } from "lucide-react";
 
@@ -68,10 +68,10 @@ export default function GatePanel({ prop, base, onDecided, onClose }: {
           })}
           {diff.shared.length > 0 && <div className="notice warn"><span className="n-ico"><TriangleAlert size={18} aria-hidden /></span>Shared items changed: {diff.shared.join(", ")}</div>}
           <div className="compare">
-            <div><div className="kicker">Known cost before</div><div className="t-big">{usd(b0)}</div></div>
+            <div><div className="kicker">Known cost before</div><div className="t-big">{money(b0)}</div></div>
             <div className="arrow">→</div>
-            <div><div className="kicker">After</div><div className="t-big">{usd(b1)} <span className={`small ${b1 > b0 ? "bad" : "ok"}`}>{b1 >= b0 ? "+" : "−"}{usd(Math.abs(b1 - b0))}</span></div>
-              <div className="muted xs">of {usd(prop.budget_after?.budget)}</div></div>
+            <div><div className="kicker">After</div><div className="t-big">{money(b1)} <span className={`small ${b1 > b0 ? "bad" : "ok"}`}>{b1 >= b0 ? "+" : "−"}{money(Math.abs(b1 - b0))}</span></div>
+              <div className="muted xs">of {money(prop.budget_after?.budget)}</div></div>
           </div>
           <div className={`notice ${errors.length ? "warn" : ""}`}>
             <span className="n-ico">{errors.length ? <X size={18} aria-hidden /> : <Check size={18} aria-hidden />}</span>

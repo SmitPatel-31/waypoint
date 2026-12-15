@@ -43,7 +43,7 @@ export default function TripForm({ busy, compact, onSubmit }: { busy: boolean; c
             <select aria-label="Budget currency" value={t.currency} onChange={(e) => set("currency", e.target.value)}>
               {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
-            <input type="number" aria-label={`Budget in ${t.currency}`} min={1} step={t.currency === "JPY" || t.currency === "KRW" || t.currency === "INR" ? 1000 : 50}
+            <input type="number" aria-label={`Budget in ${t.currency}`} min={1} step="any"
               value={t.budget} onChange={(e) => set("budget", Number(e.target.value))} />
           </div></div>
         <div className="go">

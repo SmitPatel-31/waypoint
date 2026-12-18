@@ -13,7 +13,7 @@ In Kyoto the planner left out a festival and still passed (F1). The check now se
 
 F2 was more serious. An edit could show an error and still be approved. In the replay I expected the main trip path to catch a day 1 deletion during a day 2 edit.
 
-**Fixture result, 2026-12-15.** The prediction held. The fault dropped Lunch Place from day 1. The edit checker returned `immutable_day_changed` and `rejected_by_checks`. Zero gates opened. Clearing the switch and retrying opened one gate for day 2 alone. The saved plan matched the original at version 1 both times. See `evidence/day2-check.txt`. The live run remains separate.
+**Fixture result, 2026-12-15.** The prediction held. The fault dropped Lunch Place from day 1. The edit checker returned `immutable_day_changed` and `rejected_by_checks`. Zero gates opened. Clearing the switch and retrying opened one gate for day 2 alone. The saved plan matched the original at version 1 both times. See `evidence/day2-check.txt`. The [live browser run](evidence.md) also caught a day 1 deletion. With the switch off, the browser test refused the day 2 proposal. The saved checksum matched at all three checkpoints.
 
 ## Review and fix order
 
@@ -32,7 +32,7 @@ The evaluation has a similar blind spot. Four of four held-out plans passed the 
 - **Not checked** — A live browser decision by Smit, a new user following the README, key rotation or real-world frequency of the parser errors.
 - **Not claiming** — Complete trip costs, authenticated approval or consistent enforcement across every route.
 - **Cleared by** — Nobody yet.
-- **Decision** — Sign-off withheld. The automated tests passed on both paths. Personal review and a browser decision are still pending.
+- **Decision** — Sign-off withheld. I’d refuse the edit for the reasons in [my December 18 reflection](evidence.md#my-take-on-the-december-15-edit--december-18-2026). The only refusal logged for this trip came from the December 15 browser test.
 
 ## Links (each is a claim — open the target and confirm)
 - eval/README.md — dev and held-out results

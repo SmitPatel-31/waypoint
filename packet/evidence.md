@@ -1,11 +1,9 @@
 # Evidence
 
 ## Executive summary
-The saved runs show what passed and where the checks fell short. The day 2 replay below uses synthetic data. A dated decision in the browser is still outstanding.
+The saved runs show what passed and where the checks fell short. The live browser run caught a day 1 deletion and the retry reached review. The synthetic replay is recorded separately.
 
 ## Content
-_Content drafted by Claude on 2026-12-10; Smit to re-run at least one command in each section and add the human observations._
-
 ### 1. Code inspection
 - Permission policy: `backend/waypoint/policy.py` — deny by default; only read and propose tools; no book/pay/send tool exists.
 - Stop condition: `backend/waypoint/claude_agent.py` `Agent._loop` — `done` only after an accepted `submit_*`.
@@ -26,13 +24,25 @@ controlled-failure tests, and the MCP stdio tests.
   `22ed7f020c5512f0bbe5e9045a97593987432f27d3f35208707bc6579a26d030`.
 - 2026-12-07, `claude-opus-5-5` and `claude-haiku-5-5`: single live plans and edits for Kyoto, token counts in FRICTIONAL.md.
 
-### 4. Human observation
-_TODO (Smit): what you saw yourself in the browser (plan, edit drawer, approve/refuse), with the date. Claude's own
-browser checks are in FRICTIONAL.md and are not human observations._
+### 4. Live browser test · December 15, 2026
+
+The rules planner built a Boston to Los Angeles trip for two, January 14–17, 2027. Chrome rejected the default $2,500 budget as an invalid step, so the run used $2,501. Paid searches were off.
+
+With `WAYPOINT_FAULT=edit_touches_other_day` enabled, “make day 2 more relaxed” dropped Running Goose from day 1 of the proposal. The browser showed `immutable_day_changed`. No review drawer opened. The server still had version 1 and zero open gates.
+
+After clearing the switch without restarting, the same request opened **Only day 2 changes**. The drawer marked Barnsdall Art Park and Ferndell Nature Museum for removal. Days 1, 3 and 4 were unchanged. The known total stayed at $488. The checks showed 13 warnings and no errors.
+
+At 2:58:44 p.m. CST the browser test selected **Refuse** under the name `Waypoint browser test`. The history showed “refused”. The gate closed and the original plan checksum still matched. This records an automated browser decision. Smit’s personal observation remains separate.
+
+[Decision log](../evidence/2026-12-15-browser.jsonl) · [Prediction and saved-plan checksum](../PREDICTIONS.md)
+
+### My take on the December 15 edit · December 18, 2026
+
+I wanted a lighter day 2, but I still wanted to visit Barnsdall Art Park. The proposed edit dropped both the park and Ferndell Nature Museum, and the known total stayed at $488. I’d choose **Refuse** and ask Waypoint to drop just the museum so I could spend more time at the park.
 
 ### Day 2 replay
 
-**Fixture result, 2026-12-15.** The prediction held. The fault dropped Lunch Place from day 1. The edit checker returned `immutable_day_changed` and `rejected_by_checks`. Zero gates opened. Clearing the switch and retrying opened one gate for day 2 alone. The saved plan matched the original at version 1 both times. See `evidence/day2-check.txt`. The live run remains separate.
+**Fixture result, 2026-12-15.** The prediction held. The fault dropped Lunch Place from day 1. The edit checker returned `immutable_day_changed` and `rejected_by_checks`. Zero gates opened. Clearing the switch and retrying opened one gate for day 2 alone. The saved plan matched the original at version 1 both times. See `evidence/day2-check.txt`.
 
 Run from `backend/` with `PYTHONPATH=.:tests .venv/bin/python ../evidence/day2-check.py`. The replay disables network access and replaces the disk logger for the test.
 

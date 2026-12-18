@@ -32,13 +32,15 @@ With `WAYPOINT_FAULT=edit_touches_other_day` enabled, “make day 2 more relaxed
 
 After clearing the switch without restarting, the same request opened **Only day 2 changes**. The drawer marked Barnsdall Art Park and Ferndell Nature Museum for removal. Days 1, 3 and 4 were unchanged. The known total stayed at $488. The checks showed 13 warnings and no errors.
 
-At 2:58:44 p.m. CST the browser test selected **Refuse** under the name `Waypoint browser test`. The history showed “refused”. The gate closed and the original plan checksum still matched. This records an automated browser decision. Smit’s personal observation remains separate.
+At 2:58:44 p.m. CST the browser test selected **Refuse** under the name `Waypoint browser test`. The history showed “refused”. The gate closed and the original plan checksum still matched. That refusal was automated.
 
 [Decision log](../evidence/2026-12-15-browser.jsonl) · [Prediction and saved-plan checksum](../PREDICTIONS.md)
 
-### My take on the December 15 edit · December 18, 2026
+### My gate decision · December 18, 2026
 
-I wanted a lighter day 2, but I still wanted to visit Barnsdall Art Park. The proposed edit dropped both the park and Ferndell Nature Museum, and the known total stayed at $488. I’d choose **Refuse** and ask Waypoint to drop just the museum so I could spend more time at the park.
+I reviewed the Boston to Los Angeles trip and saw that only day 2 would change. The edit kept Barnsdall Art Park on the schedule and raised the known total from $514 to $554, still within the $2,500 budget. At 9:10:02 a.m. CST, I entered `Smit` and clicked **Approve**.
+
+[Server record for gate `03e5dd3b8736`](../evidence/2026-12-18-gate.jsonl) · Trip `3e0ae89b` · The submitted SHA-256 matched the proposal shown in the drawer.
 
 ### Day 2 replay
 

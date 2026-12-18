@@ -29,10 +29,11 @@ The evaluation has a similar blind spot. Four of four held-out plans passed the 
 
 - **Checked** — Main trip edit rejection and recovery, two price examples and two ambiguous opening times.
 - **How** — Synthetic rules trip, saved-plan comparison, direct parser calls and review of the code paths below.
-- **Not checked** — A live browser decision by Smit, a new user following the README, key rotation or real-world frequency of the parser errors.
+- **Browser decision** — I approved the day 2 edit as `Smit` on December 18 at 9:10:02 a.m. CST. The [decision log](../evidence/2026-12-18-gate.jsonl) matches the proposal shown in the browser.
+- **Not checked** — A new user following the README, key rotation or real-world frequency of the parser errors.
 - **Not claiming** — Complete trip costs, authenticated approval or consistent enforcement across every route.
 - **Cleared by** — Nobody yet.
-- **Decision** — Sign-off withheld. I’d refuse the edit for the reasons in [my December 18 reflection](evidence.md#my-take-on-the-december-15-edit--december-18-2026). The only refusal logged for this trip came from the December 15 browser test.
+- **Decision** — Overall sign-off remains withheld. The [December 18 approval](evidence.md#my-gate-decision--december-18-2026) covers one itinerary edit.
 
 ## Links (each is a claim — open the target and confirm)
 - eval/README.md — dev and held-out results

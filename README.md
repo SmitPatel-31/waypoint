@@ -14,6 +14,8 @@ Plan a multi-day trip from sourced prices and opening times, then change one day
 - Course: INFO 7375 Final Project, due 2026-12-20
 - Languages: Python 3.12 (backend, agents, MCP servers, checks) · TypeScript (Next.js frontend)
 
+**New to GitHub or the command line?** Start with [First-time setup](#first-time-setup-no-github-or-coding-experience) below.
+
 ## Changed since the October pitch
 The pitch was "TripMate" (Ahmedabad to Goa, React/Node/Postgres). The plan of 2026-11-21 renamed it
 Waypoint (Boston to LA). On 2026-12-07 Smit decided to keep the full web-app scope for the final rather
@@ -39,6 +41,42 @@ transport/itinerary/logistics orchestrator, and SQLite cache + in-memory trips i
 - Python 3.12.7 · fastapi 0.165.2 · uvicorn 0.56.0 · pydantic 2.14.4 · anthropic 2.17.0 (agent written; not yet run live)
 - Node 22.16.0 · npm 10.9.2 · Next.js 16.5.1 · React 19.3.1 · TypeScript 5
 - mcp 2.3.0 (MCP servers) · mapbox-gl 3.36.1 (optional maps) · GitHub Actions CI (`.github/workflows/ci.yml`, not yet run on GitHub) · Docker 28.1.1 (optional; images built 2026-12-13) · no Postgres, no AWS
+
+## First-time setup (no GitHub or coding experience)
+Added after a stranger run in which a non-programmer could not install Waypoint (see STRANGER-RUN.md). These steps are for **macOS** (where Waypoint was tested). Windows was not tested; on Windows, use WSL (Ubuntu) and follow the same steps inside it.
+
+**You do not need any API keys.** Without keys, Waypoint plans with its built-in rules planner and free public data. Keys only add extras (see step 6).
+
+1. **Install Python and Node** (one time). Download and run the installers:
+   - Python 3.12: https://www.python.org/downloads/
+   - Node.js "LTS": https://nodejs.org/
+2. **Get the code** without Git: on https://github.com/SmitPatel-31/waypoint click the green **Code** button, then **Download ZIP**, then double-click the ZIP to unzip it. (With Git: `git clone https://github.com/SmitPatel-31/waypoint.git`.)
+3. **Open Terminal** (press Cmd+Space, type "Terminal", press Enter). Type `cd ` (with a space), drag the unzipped folder (named `waypoint-main` if you downloaded the ZIP, `waypoint` if you cloned) into the Terminal window, and press Enter.
+4. **Install** (one time, takes a few minutes). Paste each line and press Enter:
+   ```bash
+   cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && cd ..
+   ```
+   ```bash
+   cd frontend && npm install && cd ..
+   ```
+5. **Run it.** Paste this to start the backend and leave the window open:
+   ```bash
+   cd backend && .venv/bin/uvicorn waypoint.api:app --port 8000
+   ```
+   Open a **second** Terminal window (Cmd+N), `cd` into the same folder again as in step 3, and paste:
+   ```bash
+   cd frontend && npm run dev
+   ```
+   Then open http://localhost:3000 in your browser. To stop, press Ctrl+C in each window.
+6. **Optional: add API keys** for more features. Each comes from the provider's own website:
+   - Claude planner: an Anthropic API key from https://console.anthropic.com (paid; about 1 cent per plan with the default model)
+   - Flight fares, priced hotels and events: a SerpApi key from https://serpapi.com (free plan available)
+   - Events, if you have no SerpApi key: a Ticketmaster key from https://developer.ticketmaster.com
+   - Real maps: a Mapbox public token (starts with `pk.`) from https://account.mapbox.com
+
+   To use them, copy the file `backend/.env.example` to `backend/.env`, open it in TextEdit, paste each key after its `=`, and save. The Mapbox token goes in `frontend/.env.local` as `NEXT_PUBLIC_MAPBOX_TOKEN=pk....`. Restart both windows afterwards. Never share or upload these files.
+
+**If something fails:** `command not found: python3` or `npm` means step 1 is not finished (close and reopen Terminal after installing). "Address already in use" means Waypoint is already running in another window.
 
 ## Install
 Needs Python 3.10+ (3.12 tested) and Node 20.9+ (22 tested). No API keys are needed to install, test or run the rules planner.
@@ -69,6 +107,7 @@ cd frontend && npx tsc --noEmit && npx eslint app
 ```
 What the tests cover and what they do not: see VERIFICATION.md.
 
+
 ## Usage (run it)
 Start the backend, then the frontend in a second terminal, then open http://localhost:3000.
 ```bash
@@ -84,7 +123,7 @@ site) in `frontend/.env.local` as `NEXT_PUBLIC_MAPBOX_TOKEN=pk....` and restart 
 Mapbox refuses the token, each day shows a coordinate sketch instead.
 
 Optional, not required: `docker-compose up --build` starts both parts (http://localhost:3000) without installing
-Python or Node; `backend/.env` is used if present. The images have not been built yet on this machine.
+Python or Node; `backend/.env` is used if present. Both images were built and started on 2026-12-13/14 (see "What ran").
 MCP servers: see `mcp/README.md`. Eval: `backend/.venv/bin/python eval/run_eval.py dev` (see `eval/`).
 
 ### Example: the live API (any city)

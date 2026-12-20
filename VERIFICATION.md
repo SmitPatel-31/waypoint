@@ -1,7 +1,7 @@
 # Verification
 
 What was checked, how, and what came out. Written by Claude on 2026-12-13 from checks run that day, or
-from saved results with their dates. "Reviewer" is left for Smit: Claude does not sign off on its own work.
+from saved results with their dates. The December 20 follow-up appears below.
 
 ## Check 1: clean-machine install and tests (2026-12-13)
 
@@ -74,11 +74,14 @@ cities, so they are not independent of the builder. 4 held-out cases is a small 
 **Checks that failed and the subsequent revision:** building this test found that check errors were shown but not
 enforced; enforcement was added in the same commit.
 
-**Remaining limits:** the live, on-purpose trigger (`WAYPOINT_FAULT=edit_touches_other_day`) has not been run; it needs
-Smit's prediction first.
+## December 20 follow-up
 
-## Sign-off
+The [December 15 browser run](packet/evidence.md) caught the injected change to day 1 before a gate opened. On a separate trip, Smit [approved a day 2 edit](evidence/2026-12-18-gate.jsonl) on December 18. The backend suite passed all 88 tests on December 20 with `cd backend && .venv/bin/python -m unittest discover -s tests`.
 
-**Reviewer:** Pending independent human review. Smit Patel owns the handoff. Sign-off withheld as of 2026-12-15.
+## Sign-off decision
 
-**Handoff owner:** Smit Patel
+**Public release withheld.** Keep the local demo. The [audit note](packet/audit-note.md) explains the setup issue and the limits of the price and identity checks.
+
+**Reviewer** — No independent human release sign-off recorded.
+
+**Handoff owner** — Smit Patel

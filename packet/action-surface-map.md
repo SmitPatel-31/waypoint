@@ -1,29 +1,25 @@
 # Action-surface map
 
 ## Executive summary
-A search can use paid quota before I see a plan. The approval step controls changes to the itinerary. It doesn’t control those searches. Waypoint has no booking or payment tool.
 
-## Content
-_Content drafted by Claude on 2026-12-10 from the code at that date; Smit to check each line against the code before signing._
+By the time I see the review drawer, the app may already have sent searches and used paid quota. My decision controls whether the proposed edit replaces the saved itinerary.
 
-| Action | Read / propose / write / send | Authority needed | External or irreversible? | Where enforced |
-|---|---|---|---|---|
-| geocode, weather, drive route, guide pages, places, hours, prices, currency, per diem | read | none (allow-listed tools and hosts) | no | `policy.py` ALLOWED_TOOLS; `net.py` ALLOWED_HOSTS |
-| flight fares, events (SerpApi) | read | user's own `SERPAPI_KEY` | no (search only; spends free-tier quota) | same; key redacted in logs |
-| event notability (Wikipedia title search) | read | none | no | `notable.py` |
-| draft a whole plan (`submit_plan`) | propose | none | no | PROPOSE_TOOLS; plain-code validator must pass |
-| change one day (`submit_day`) | propose | none | no | edit checker must pass; a failing proposal never opens a gate |
-| apply a change to the saved trip | write (in memory) + log line in `backend/var/decisions.jsonl` | a named person approves the exact SHA-256 shown | no (history records decisions and a new edit can undo a change) | `gate.py`, `trips.py` `decide_gate` (re-checks at approval) |
-| MCP tools (places, transport, context) | read | same policy check per call | no | `mcp/*/server.py` → `policy.authorize` |
-| book / pay / email / message / delete | — | **never**: no such tool exists; a model asking for one gets "Denied by policy" | yes | `policy.py` deny by default; tests `test_mcp`, `ClaudeLoop` |
-| browser loads banner photo (Wikimedia) and Mapbox tiles | read (by the user's browser) | Mapbox: the user's public token | no | frontend only; nothing sent but the token and map position |
+| Action | What moves or changes | Authority and enforcement |
+|---|---|---|
+| Read local data | Airport CSV, synthetic fixtures, configuration and cached results | The backend process needs file access. The offline plan endpoint uses the Boston–LA fixtures. |
+| Send a place query | Typed location to Open-Meteo, including suggestions before submission | Typing starts lookup. No gate. The [network layer](../backend/waypoint/net.py) checks HTTPS and host and refuses redirects. |
+| Gather public facts | Send locations, dates, routes, page names and currency codes. Read guides, weather, routes, rates and per diem. | Planning starts these calls. GSA can use a demo key. Provider failure can leave missing data. |
+| Search fares, hotels and events | Send dates, airports, party or city details to SerpApi. Ticketmaster is an event alternative. | Configured provider key. [Policy](../backend/waypoint/policy.py) restricts SerpApi engines. An uncached attempt can consume quota even if it fails. |
+| Send a model request | Trip details, tool results or requested day edit go to Anthropic. | Configured credentials and model mode. The [agent loop](../backend/waypoint/claude_agent.py) limits calls and checks tool names. Rules mode skips model calls. |
+| Read through MCP | Places, guides, transport, weather and events | A connected local client invokes named tools through [three servers](../mcp/README.md). Calls may use provider credentials. No trip mutation tool is exposed. |
+| Write local state | Initial draft, trip history, pending proposals and session cookie. Cache entries and quota counters go to disk. | The app creates version 1 without approval. A signed session cookie restricts later access. The optional shared password protects API routes except health. |
+| Propose one day | Build a candidate and compare it with the saved version. | The creating session requests the edit. Either editor must pass [edit checks](../backend/waypoint/edit.py) before a drawer opens. |
+| Decide and log | Approval can replace the in-memory plan. Refusal closes the gate. Deferral keeps it open. Decisions and rejected checks can append to the local log. | The creating session supplies a name, decision and proposal hash. [Approval](../backend/waypoint/trips.py) also checks version and reruns validation. |
+| Load images and maps | The browser requests photos and optional map tiles from external hosts. | Rendering the page initiates requests. Mapbox uses a public token. External hosts can receive ordinary browser metadata. |
+| Book, pay, contact someone or delete a trip through a model tool | No such action is available. | The tool allow-list denies unsupported calls. Removing local files requires separate operating-system access. |
 
-## Links (each is a claim — open the target and confirm)
-- backend/waypoint/policy.py — ALLOWED_TOOLS / PROPOSE_TOOLS / authorize
-- backend/waypoint/net.py — ALLOWED_HOSTS
-- backend/waypoint/trips.py — propose_edit (rejected_by_checks), decide_gate (blocked_by_checks)
-- mcp/README.md — the MCP tools and their policy names
+[Data retention](data-boundary.md) · [Decision rules](gates.md) · [API routes](../backend/waypoint/api.py)
 
-## Review limits (2026-12-15)
+---
 
-Both edit routes check proposals before review and again at approval. A signed session cookie ties the decision to the browser that created the trip. It can’t establish who read the proposal. Paid searches have daily limits. Keep the demo local.
+Chapter 15 · 3 of 10 · Next → [Plan](plan.md)

@@ -1,40 +1,27 @@
 # Plan
 
 ## Executive summary
-Waypoint gathers the trip data first, then builds a schedule from those options. When a model run fails, the rules planner can still produce a trip. Check the run history to tell which happened.
 
-## Content
-_Content drafted by Claude on 2026-12-10 from the code at that date; Smit to check each line against the code before signing._
+The app can produce a draft even if a provider fails. I check the run status and missing costs before I trust the schedule. For an edit, I compare the saved version with the proposal before deciding.
 
-1. **Gather** (`tripdata.gather`): geocode both places → Wikivoyage guide + districts (places, hours, prices with page
-   revision) → currency rates → weather → drive route → nearest airports + fares (SerpApi) → events + notability →
-   banner photo. Each part that fails is recorded in `errors` and shown as unavailable; the rest continues.
-2. **Plan**: Claude agent (`claude_agent.py`) with read-only tools, or the rules planner without Claude.
-   The agent may only finish by `submit_plan`; plain code builds the plan from place ids and attaches the dated facts.
-3. **Check** (`validator.py`): grounding, dated sources, opening hours, travel between stops, overlaps, budget, the
-   notable-event rule. Errors go back to the agent to fix; only zero errors counts as done.
-4. **Show**: itinerary, budget lines with basis and source, map, before-you-go.
-5. **Edit one day**: agent `submit_day` (or rules relax) → `check_edit` → gate → person decides.
+## From request to saved trip
 
-**Evidence on each edge:** every price/hours fact carries source, URL and retrieval date; every run records its trace,
-model and token counts (Sources panel); every decision records its hash.
+| Step and dependency | Evidence passed forward | What stops or changes the path |
+|---|---|---|
+| 1. Validate the form and normalize dates, budget and fuel inputs | [Trip data](../backend/waypoint/tripdata.py) keeps the entered currency and conversion basis when applicable. | Invalid ranges return 422. A destination that can’t be resolved stops planning. |
+| 2. Use the location and dates to gather candidates | Place IDs, hours, source revisions, transport options, hotel results and provider errors feed the planner. | Optional lookups can fail independently. Missing prices stay out of the known total. |
+| 3. Choose the editor or planner from configuration | [Run history](../backend/waypoint/trips.py) records engine and status. Model runs can include tool traces and token usage. | A failed initial model run can fall back to rules. A failed model edit stops without applying a substitute. |
+| 4. Build and check the draft | The [validator](../backend/waypoint/validator.py) returns issues. [Budget lines](../backend/waypoint/budget.py) show amounts and omissions. Dated facts are in the API response. | A rejected model submission can retry. A fitting event missed twice can become a warning. If fixed costs alone exceed budget, changing stops cannot close the gap. Initial drafts with errors are marked `draft_with_errors`. |
+| 5. Request an edit against the saved version | [Edit comparison](../backend/waypoint/edit.py) checks other days, shared constraints, fixed stops and validation errors. | Unsupported rules requests, no change or a failed check produce no gate. An existing budget overrun can remain if it doesn’t increase. |
+| 6. Show the proposal and wait | The [drawer](../frontend/app/components/GatePanel.tsx) shows changed stops, totals, checks and the proposal hash. | A wrong hash or stale version prevents application. Defer leaves the proposal open. Refuse closes it with the original plan intact. |
+| 7. Apply only after approval | The server rechecks the edit and records a [decision](../evidence/2026-12-18-gate.jsonl). An accepted change increments the version. | A failed recheck returns `blocked_by_checks`. Restarting loses in-memory trips and pending gates. |
 
-**Stop paths:** accepted submission (done) · `max_steps` = 10 model calls · refusal · output truncated (`max_tokens`)
-· API error → the rules planner is used and the run says so.
+## Limits
 
-**Refusal paths:** policy denies any tool outside the allow-list; an edit for another day is refused; an edit that fails
-the checks never reaches the gate; a stale or mismatched hash applies nothing.
+The [model loop](../backend/waypoint/claude_agent.py) stops on acceptance, refusal, truncation or exhaustion. Defaults allow ten calls, 16,000 output tokens per call and 32,000 per run. The input threshold is checked before the next call. A response with over 32 tool calls stops the loop. [Shared and session quotas](../README.md#local-access-and-usage-limits) bound attempts. They don’t guarantee a dollar cost.
 
-**Budget:** at most 10 calls per run, 16,000 output tokens per call, effort `medium`; Haiku 5.5 by default
-(measured ≈ $0.01 per plan on 2026-12-07/10). Network: allow-listed hosts only, paced, cached in SQLite (24 h default,
-12 h for fares). SerpApi free tier: 250 searches/month.
+[Controlled failure](pre-mortem.md) · [Observed outcomes](evidence.md)
 
-## Links (each is a claim — open the target and confirm)
-- backend/waypoint/tripdata.py — gather
-- backend/waypoint/claude_agent.py — Agent._loop, plan, edit
-- backend/waypoint/validator.py, backend/waypoint/edit.py
-- FRICTIONAL.md — measured costs
+---
 
-## Review limits (2026-12-15)
-
-Both edit routes check proposals before review and again at approval. A signed session cookie ties the decision to the browser that created the trip. It can’t establish who read the proposal. Paid searches have daily limits. Keep the demo local.
+Chapter 15 · 4 of 10 · Next → [Gates](gates.md)

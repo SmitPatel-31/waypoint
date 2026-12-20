@@ -3,7 +3,7 @@
 ## Executive summary
 I kept the web app and cut the extra infrastructure. These ten entries track the tradeoffs that came up along the way, including what I lost when I cleaned up the trip page.
 
-These first-person notes are a December 15 draft based on the dated record below. The original session notes follow the ten entries.
+I revisited these ten entries on December 20. The expectations are reconstructed from the original session notes below. The open questions are what I’d test next.
 
 ---
 
@@ -11,7 +11,7 @@ These first-person notes are a December 15 draft based on the dated record below
 
 **Date and what I was working on:** 2026-12-07 (retrospective, written 2026-12-13) — scope, contract and core checks
 
-**I tried / expected:** I wanted to show someone the trip and let them decide on a change right there in the browser. That’s why I kept the web app.
+**I tried / expected:** I kept the web app because I wanted to see the proposed change before saving it. I expected the same acceptance tests to pass once the missing modules were in place.
 
 **What happened:** The first contract test run errored on every test (27 ran, 26 ModuleNotFoundError, because no code existed yet). After the contract was approved, all 27 passed on the first implementation run with no test edits. A fixture script wrote JSON `null` inside Python, so two fixture files were never created.
 
@@ -21,6 +21,8 @@ These first-person notes are a December 15 draft based on the dated record below
 
 **What I understand now / still do not understand:** A missing module tells me the test can’t start. The useful result was getting the same tests to pass once the code existed, without changing what they asked for.
 
+**Open question:** Could someone looking at the drawer tell which stops would disappear without going back to the original schedule?
+
 **Evidence and next step:** Commits `a8dde5d`, `ce4c148`; backend/tests/test_acceptance.py; docs/CONTRACT.md. Next: live data for any city.
 
 ---
@@ -29,7 +31,7 @@ These first-person notes are a December 15 draft based on the dated record below
 
 **Date and what I was working on:** 2026-12-07 (retrospective, written 2026-12-13) — live data for any city
 
-**I tried / expected:** I wanted to type in a city outside the Boston to LA example and get a plan with actual places.
+**I tried / expected:** I tried planning outside the Boston to LA example. I expected a city search to return enough places with usable hours to fill a day.
 
 **What happened:** The planned OpenStreetMap (Overpass) servers returned 502 "at capacity", and their notice says automated use should run a private instance, so that source was dropped. Running real cities exposed bugs the tests missed: "9-5" read as 9:00-23:59, lunch and dinner hours merged, a GSA URL with a space crashed, Wikimedia 429s, "cheapest lodging" in Kyoto was an internet café, New York City gave an empty plan, "Portland" hit a disambiguation page.
 
@@ -39,6 +41,8 @@ These first-person notes are a December 15 draft based on the dated record below
 
 **What I understand now / still do not understand:** A guide can give me a name and coordinates and still leave me guessing about Sunday hours. I’d check those separately.
 
+**Open question:** How many stops in a new city have hours I can verify for the actual day of the visit?
+
 **Evidence and next step:** Commit `f5d14c4`; backend/waypoint/providers/wikivoyage.py; backend/tests/test_backend.py.
 
 ---
@@ -47,7 +51,7 @@ These first-person notes are a December 15 draft based on the dated record below
 
 **Date and what I was working on:** 2026-12-07 (retrospective, written 2026-12-13) — UI on live trips, first live Claude call
 
-**I tried / expected:** I wanted to get the page working before I added a model key. I needed a way to try the app without paying for each run.
+**I tried / expected:** I wanted to try the page before adding a model key. I expected to be able to plan a trip and make one day lighter with the rules planner alone.
 
 **What happened:** Next.js 16 refused to prerender (a `new Date()` default in a client component). Reading the live Kyoto page in the browser showed data bugs: HTML entities in hours ("09:00&ndash;17:00" parsed as unknown), seasonal hours, "¥100 per dish" read as a visit price. The first live Claude call failed with HTTP 400 on a strict tool schema (an enum inside a nullable type); the fake-client tests could not catch it. The rules fallback worked as designed.
 
@@ -57,6 +61,8 @@ These first-person notes are a December 15 draft based on the dated record below
 
 **What I understand now / still do not understand:** The rules planner gave me a working page even while the model’s tool schema had a problem. Now I’d check the run details before calling that a successful model run.
 
+**Open question:** If the model fails halfway through, can a traveler tell that the rules planner took over?
+
 **Evidence and next step:** Commits `76ca031`, `7a9901c`; tool-schema test in backend/tests/test_backend.py.
 
 ---
@@ -65,7 +71,7 @@ These first-person notes are a December 15 draft based on the dated record below
 
 **Date and what I was working on:** 2026-12-07 (retrospective, written 2026-12-13) — flight fares and landing time
 
-**I tried / expected:** I wanted to compare flying and driving for the same trip. Leaving airfare out made the comparison pretty useless.
+**I tried / expected:** I wanted to compare flying and driving. I expected the flight search to tell me both the round-trip cost and how much of the last day I could use.
 
 **What happened:** No fare source existed (Amadeus Self-Service was shut down 2026-07-17). With SerpApi's Google Flights: Boston→Kyoto, 2 adults, cheapest $2,182; the same search for 1 adult was exactly half, so Google's price covers the whole party. That fare lands Jan 8, but the planner assumed arrival on day 1 at 15:00 and filled days 1-2 with stops.
 
@@ -75,6 +81,8 @@ These first-person notes are a December 15 draft based on the dated record below
 
 **What I understand now / still do not understand:** A round-trip price answers what I might pay. I still don’t know how late I can stay on the last day without the return time.
 
+**Open question:** Would the last stop still fit if the return flight left before noon?
+
 **Evidence and next step:** Commits `1bf9eb7`, `be38c50`. Open: return-flight times are not looked up (needs a second search).
 
 ---
@@ -83,7 +91,7 @@ These first-person notes are a December 15 draft based on the dated record below
 
 **Date and what I was working on:** 2026-12-07 (retrospective, written 2026-12-13) — events and the notability rule
 
-**I tried / expected:** When I asked for famous events, I meant something I’d actually move my plans around for.
+**I tried / expected:** I asked for events worth changing my plans for. I expected the Kyoto search to turn up at least one event on my dates.
 
 **What happened:** Google Events gives no rating or popularity number. Kyoto Jan 6-9: 28 events, none on those dates. Kyoto Dec 11-14: 11 events, 1 notable (the Arashiyama lantern festival); the first matcher missed it because of a "京都・" prefix. Placing the event exposed travel-time and dinner bugs, and the Next.js proxy cut a 40 s Claude plan at 30 s.
 
@@ -93,6 +101,8 @@ These first-person notes are a December 15 draft based on the dated record below
 
 **What I understand now / still do not understand:** A guide mention gives me a rule I can explain. It misses newer events, and a list of 28 results can still leave me with nothing on my dates.
 
+**Open question:** Would the filter miss a local festival that’s popular in Kyoto but has no guide entry yet?
+
 **Evidence and next step:** Commit `11bcbd9`; backend/waypoint/notable.py.
 
 ---
@@ -101,7 +111,7 @@ These first-person notes are a December 15 draft based on the dated record below
 
 **Date and what I was working on:** 2026-12-07 (retrospective, written 2026-12-13) — UI redesign, maps, cheaper model
 
-**I tried / expected:** I wanted the map and schedule to fit on my phone. I also wanted to see how much I’d give up by using the cheaper model.
+**I tried / expected:** I wanted to check the map on my phone and try the cheaper model. I expected the page to fit the screen and the Kyoto plan to keep the festival.
 
 **What happened:** Mobile pages were 590 px wide in a 361 px window (grid columns). A fake Mapbox token returned 403 and the first check missed it. On Haiku 5.5 the first plan cost about $0.011 (vs about $0.58 on Opus) but left out the notable festival.
 
@@ -111,6 +121,8 @@ These first-person notes are a December 15 draft based on the dated record below
 
 **What I understand now / still do not understand:** The Kyoto plan took four submissions to include the festival. I’d compare the cost of the whole run and look at what happens after the event. That evening still had no dinner.
 
+**Open question:** How often does the cheaper model need another try, and what does that do to the cost per finished trip?
+
 **Evidence and next step:** Commits `35d58d5`, `ee4046c`, `ac9f9d3`.
 
 ---
@@ -119,7 +131,7 @@ These first-person notes are a December 15 draft based on the dated record below
 
 **Date and what I was working on:** 2026-12-10 (retrospective, written 2026-12-13) — MCP servers, enforced checks, eval
 
-**I tried / expected:** I kept one planner and SQLite. I wanted to see the tools working before adding more moving parts.
+**I tried / expected:** I kept one planner and SQLite. I expected a failed edit check to stop the change before anyone could approve it.
 
 **What happened:** Building the controlled-failure switch showed the edit checker's errors were displayed but not enforced: an edit that changed another day could still be approved. Incident: a Claude subagent printed the real API keys from backend/.env into its own tool output (a redaction that did not work on macOS, then `docker-compose config`). They stayed in the local transcript.
 
@@ -129,6 +141,8 @@ These first-person notes are a December 15 draft based on the dated record below
 
 **What I understand now / still do not understand:** The drawer could show an error and still let the edit through. I need to check the saved version after a bad edit. A warning on screen proves very little.
 
+**Open question:** What happens if I leave a proposal open in one tab and approve a different edit in another?
+
 **Evidence and next step:** Commits `035a519`, `4afcf23`; eval/heldout/SEAL.md; backend/waypoint/faults.py; tests `ControlledFailure`. Open: the live controlled-failure trigger and its prediction.
 
 ---
@@ -137,7 +151,7 @@ These first-person notes are a December 15 draft based on the dated record below
 
 **Date and what I was working on:** 2026-12-10 (retrospective, written 2026-12-13) — eval results
 
-**I tried / expected:** I wanted to know whether letting the planner try again actually helped on the same trips.
+**I tried / expected:** I wanted to see whether a second try helped. I expected fewer made-up stops and prices when the planner could see what failed.
 
 **What happened:** Dev (Haiku, ~$0.16): agent 5/6 plans with 0 errors; baseline 1/6 free of check errors. An over-budget trip made the agent burn 20 calls; Haiku skipped the festival again; a "more relaxed" edit added a stop and passed every check. Held-out (~$0.11): agent 4/4, baseline 3/4, rules 3/4. Boston→Lisbon came back as a 41 km drive from the OSRM demo server, so every system left the $2,862 fare out.
 
@@ -147,6 +161,8 @@ These first-person notes are a December 15 draft based on the dated record below
 
 **What I understand now / still do not understand:** The one-shot version also made all four held-out days lighter. I’d point to the made-up places and prices when explaining why the extra checks are worth keeping.
 
+**Open question:** Would the same gap show up on a larger set of trips picked by someone else?
+
 **Evidence and next step:** Commit `1fc2b76`; eval/README.md; eval/failures/README.md (F1-F15). Open: the "more relaxed" edit that adds a stop (F11).
 
 ---
@@ -155,7 +171,7 @@ These first-person notes are a December 15 draft based on the dated record below
 
 **Date and what I was working on:** 2026-12-10 (retrospective, written 2026-12-13) — trip page changes and hotels
 
-**I tried / expected:** I wanted a straight answer to “where are we staying?” without a link beside every stop.
+**I tried / expected:** I wanted to see where we’d stay without a link beside every stop. I expected the hotel name and nightly rate to make the cost easy to check.
 
 **What happened:** Google Hotels, Kyoto Dec 11-14, 2 adults: 20 properties; `rate_per_night` $174 and `total_rate` $523 for 3 nights, so the total is one room for the whole stay.
 
@@ -165,6 +181,8 @@ These first-person notes are a December 15 draft based on the dated record below
 
 **What I understand now / still do not understand:** I can find the hotel faster now. I also made it harder to check where a price came from. I’d put that detail one tap away from the total.
 
+**Open question:** If three adults share one room, does the hotel still charge the rate quoted for two?
+
 **Evidence and next step:** Commits `829a5fb`, `fa107bc`, `ae1634e`; backend/waypoint/providers/hotels.py. Open: whether Google prices 3+ adults in one room differently.
 
 ---
@@ -173,7 +191,7 @@ These first-person notes are a December 15 draft based on the dated record below
 
 **Date and what I was working on:** 2026-12-13 — hotel pin, icons, Frictional audit
 
-**I tried / expected:** I wanted the hotel pin on the same map as the stops so I could judge how far away we’d be staying.
+**I tried / expected:** I asked for a hotel pin so I could compare the hotel with the stops on the map. I expected a pin whenever the trip had a hotel with coordinates.
 
 **What happened:** A trip starting Dec 11 got no hotels: Google returned HTTP 400 "check_in_date cannot be in the past" (today is Dec 13), and the page fell back to the guide listing. First Frictional audit: 0 log entries recognized (the log was not in the template), no LICENSE, no PREDICTIONS.md / VERIFICATION.md / CONTRIBUTIONS.md, README without Install/Tests/License/AI-use headings.
 
@@ -182,6 +200,8 @@ These first-person notes are a December 15 draft based on the dated record below
 **What Claude or another person contributed:** Claude made the UI changes, ran the audit, rewrote this log into the course template from the session record, restructured the README headings, and drafted VERIFICATION.md and CONTRIBUTIONS.md from what was actually run. The reasoning fields here are left for Smit.
 
 **What I understand now / still do not understand:** If the pin is missing, I’d check the search dates first. In this case the check-in date had already passed, so there was no hotel result to plot.
+
+**Open question:** If there’s no pin, can I tell whether the search failed or the hotel just has no coordinates?
 
 **Evidence and next step:** Commits `9b4fd78`, `8170c4d`, `4778643`; Frictional reports in the session scratchpad. Next: Smit fills the expected/understanding fields and PREDICTIONS.md, then reruns the audit.
 

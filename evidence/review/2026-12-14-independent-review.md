@@ -10,10 +10,11 @@ tool policy enforced in code; state; stop condition not "the model said done"; g
 checks enforced before the gate and at approval) and "prices and hours are never invented". Line numbers are the
 reviewer's, approximate to ±2.
 
-**Verdict column:** Smit's. Mark each finding *genuine* or *false positive*, with the evidence you checked (open the
-file and line yourself). Nothing below has been confirmed or fixed yet.
+## Final technical verdicts · December 20, 2026
 
-| # | Finding (reviewer's words, shortened) | Claim challenged | Where | Reviewer confidence | Draft assessment, Dec 15 |
+All ten findings identified a genuine issue in the reviewed version. None was entirely a false positive. The last column assesses the original code. The follow-up below records what changed in commit `3db83ef`. Finding 1 had a real enforcement gap, although the $1 example alone didn’t demonstrate it.
+
+| # | Finding (reviewer's words, shortened) | Claim challenged | Where | Reviewer confidence | Final verdict and evidence |
 |---|---|---|---|---|---|
 | 1 | The legacy offline routes skip the checks: when `check_edit` keeps failing, the offline loop stops `budget_exhausted` but leaves a proposal; `/api/plan/{pid}/edit` opens a gate for any proposal, and `/api/gate/{gid}/decide` applies it with no re-check. Scenario: `POST /api/plan {budget:1}`, edit day 2 "relax", approve by curl. The frontend does not use these routes, but they are live. | checks enforced (6) | `backend/waypoint/agent.py:49-63`, `loop.py:17-24`, `api.py:89-120` | high | Genuine. The legacy handler accepts any remaining proposal. Require a passing result and recheck at approval, or retire both routes. |
 | 2 | The model can choose any place as lodging: `lodging_id` is not checked to be `kind == "sleep"`, so a free park or a $4 café can price the nights, with a basis that says "median-priced lodging listing". Only when there are no Google Hotels options. | prices never invented; budget | `planner.py:~222`, `planner.py:128-134`, `claude_agent.py:64` | high (code); how often: not verified | Genuine. The guide lookup accepts any matching ID. Require a sleep listing before costing rooms. |
@@ -51,4 +52,4 @@ The rows above assess the original review. The changes below are covered by `bac
 | 9 | Reject out-of-range mileage, fuel prices, budgets and party sizes at the API. |
 | 10 | Exclude GSA ceilings from known costs, encode city slashes and refuse redirects. A provider requiring redirects will be unavailable. |
 
-Personal review remains pending.
+On December 20, all 88 backend tests passed, including the [review regression tests](../../backend/tests/test_review.py). These tests cover specific examples. They don’t establish how often the problems occur in live listings.

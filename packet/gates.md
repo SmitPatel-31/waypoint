@@ -4,7 +4,7 @@
 I want to see what moves and what it costs before I accept an edit. The main trip flow checks the proposal twice. The name on the decision is typed in, so it can’t prove who approved it.
 
 ## Content
-_Content drafted by Claude on 2026-12-10 from the code at that date; Smit to check each line against the code before signing._
+The initial trip is saved as a draft without approval. These rules apply to later edits. The hash covers the full proposed plan, the diff, the request, the trip or plan ID, the day, the base version and both budget summaries. The drawer displays a summary of that payload. The warning count and typed name are outside the hash.
 
 **One gate: applying a change to a trip.** Plans are drafts; nothing changes the saved trip without it.
 
@@ -24,7 +24,16 @@ _Content drafted by Claude on 2026-12-10 from the code at that date; Smit to che
   previous plan is the base of the next edit, so a change is undone by another gated edit. Not built: one-click revert.
 - **Who may approve:** only the session that created the trip. The typed name is a label. A wrong hash leaves the gate open.
 
-## Links (each is a claim — open the target and confirm)
+## Two decisions on separate trips
+
+| Date and actor | What the drawer showed | Decision and receipt |
+|---|---|---|
+| December 15, browser test | Remove two day 2 stops, including Barnsdall Art Park. Known total stayed at $488. | [Refused](../evidence/2026-12-15-browser.jsonl). The saved plan stayed at version 1. |
+| December 18, Smit | Only day 2 changed. Barnsdall Art Park stayed. Known total rose from $514 to $554. | [Approved](../evidence/2026-12-18-gate.jsonl) at 9:10:02 a.m. CST. Gate `03e5dd3b8736` recorded matching submitted and stored hashes. |
+
+The receipts preserve the hash and decision. They don’t contain the entire drawer or enough information to reconstruct the trip after restart.
+
+## Implementation
 - backend/waypoint/gate.py — digest, decide
 - backend/waypoint/trips.py — propose_edit, decide_gate
 - frontend/app/components/GatePanel.tsx — what is shown
@@ -33,3 +42,7 @@ _Content drafted by Claude on 2026-12-10 from the code at that date; Smit to che
 ## Review limits (2026-12-15)
 
 Both edit routes check proposals before review and again at approval. A signed session cookie ties the decision to the browser that created the trip. It can’t establish who read the proposal. Paid searches have daily limits. Keep the demo local.
+
+---
+
+Chapter 15 · 5 of 10 · Next → [Pre-mortem](pre-mortem.md)

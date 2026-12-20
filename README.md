@@ -1,5 +1,22 @@
 # Waypoint — an AI trip planner you can edit one day at a time
 
+## Chapter 15 submission
+
+Read the [brief](packet/brief.md) first or go directly to the [run instructions](packet/artifact.md). Each document links to the next.
+
+1. [Brief](packet/brief.md)
+2. [Data boundary](packet/data-boundary.md)
+3. [Action-surface map](packet/action-surface-map.md)
+4. [Plan](packet/plan.md)
+5. [Gates](packet/gates.md)
+6. [Pre-mortem](packet/pre-mortem.md)
+7. [Evidence](packet/evidence.md)
+8. [Artifact](packet/artifact.md)
+9. [Audit note](packet/audit-note.md)
+10. [Transfer reflection](packet/transfer-reflection.md)
+
+The [audit](packet/audit-note.md) distinguishes the risks recorded before implementation from predictions made before later tests.
+
 ## Executive summary
 
 Waypoint is a web app that plans a trip (example: Boston to Los Angeles for a week) from sourced
@@ -38,7 +55,7 @@ Changed from the 2026-12-07 plan (decided 2026-12-10, see FRICTIONAL.md): one ag
 transport/itinerary/logistics orchestrator, and SQLite cache + in-memory trips instead of Postgres.
 
 ## Toolchain (versions installed 2026-12-07)
-- Python 3.12.7 · fastapi 0.165.2 · uvicorn 0.56.0 · pydantic 2.14.4 · anthropic 2.17.0 (agent written; not yet run live)
+- Python 3.12.7 · fastapi 0.165.2 · uvicorn 0.56.0 · pydantic 2.14.4 · anthropic 2.17.0
 - Node 22.16.0 · npm 10.9.2 · Next.js 16.5.1 · React 19.3.1 · TypeScript 5
 - mcp 2.3.0 (MCP servers) · mapbox-gl 3.36.1 (optional maps) · GitHub Actions CI (`.github/workflows/ci.yml`, not yet run on GitHub) · Docker 28.1.1 (optional; images built 2026-12-13) · no Postgres, no AWS
 
@@ -196,9 +213,9 @@ without API cost). Trips live in memory; `http://localhost:3000/?trip=<id>` reop
   was not run.
 
 ## What did not run / is not built
-- No stranger has run it yet; no demo recorded; Smit has not yet triggered the controlled failure on purpose.
-- The independent review of 2026-12-14 has findings Smit has not yet judged (evidence/review/).
-- The GitHub Actions workflow has not run on GitHub (nothing pushed yet); no AWS deploy.
+- [Two people attempted setup](STRANGER-RUN.md). The revised guide still needs a retry. See [demo details](DEMO.md) and [browser failure and personal approval](packet/evidence.md).
+- [Review verdicts and remaining limits](evidence/review/2026-12-14-independent-review.md) cover all ten findings.
+- Hosted CI status was not checked for this packet. No AWS deployment is claimed.
 - 10 eval trips is a small sample; the held-out set had no notable events, and Claude, not Smit, wrote the cases.
 - Return-flight times are not looked up. Google lists mostly the coming weeks, so trips further out often show no
   events. Train/bus has no data. Travel time between stops is an estimate, not routed. Many Wikivoyage listings lack
@@ -214,7 +231,7 @@ without API cost). Trips live in memory; `http://localhost:3000/?trip=<id>` reop
 | Stop condition (not "the model said done") | only an accepted `submit_*` (zero checker errors) is `done`; budget, refusal or truncation stop otherwise | built |
 | Independent checks, enforced | `edit.py` `check_edit` + `validator.py`; a failing edit never opens a gate (`trips.py:102`) and approval re-checks (`trips.py:133`) | built 2026-12-10 |
 | Gate bound to the proposal and creating session | `gate.py:19` SHA-256 of the proposal, `gate.py:28` decide (stale view if the hash differs), `GatePanel.tsx` drawer | built |
-| Controlled failure switch | `faults.py` (`WAYPOINT_FAULT=edit_touches_other_day`), test `ControlledFailure` | built; the live trigger is Smit's step |
+| Controlled failure switch | `faults.py` (`WAYPOINT_FAULT=edit_touches_other_day`), test `ControlledFailure` | tested in the browser on December 15 |
 
 ## Packet
 The ten documents are in `packet/`. Also: STRANGER-RUN.md, SOURCES.md, FRICTIONAL.md, DEMO.md, ROADMAP.md.

@@ -13,10 +13,14 @@ Say I’m flying from Boston to LA. I like the hotel and I’ve already worked o
 
 Compare the saved trip before and after. Day 2 should have more free time. Every other day, the hotel, transport and fixed stops should match. Refusing the edit should leave the whole trip alone. For an approval, I should be able to trace each price to a dated source or a stated estimate and explain what’s missing from the total.
 
-I wouldn’t use that total to promise friends a price, especially if the fare is missing. Waypoint can’t reserve a room, pay for a ticket or message anyone.
+It would be inappropriate to tell everyone in my group the trip is within budget when the total leaves out airfare or a hotel we still have to pay for. Waypoint can’t reserve a room, pay for a ticket or message anyone.
 
-## Links (each is a claim — open the target and confirm)
-- README.md — "Purpose and scope" and "Changed since the October pitch"
-- docs/CONTRACT.md — what the system must and must not do, written before implementation
-- packet/action-surface-map.md — what it can read, write and send
-- packet/data-boundary.md — whose data it touches
+## Supporting files
+- [README.md](../README.md) — "Purpose and scope" and "Changed since the October pitch"
+- [docs/CONTRACT.md](../docs/CONTRACT.md) — the acceptance criteria for the system
+- [packet/action-surface-map.md](../packet/action-surface-map.md) — what it can read, write and send
+- [packet/data-boundary.md](../packet/data-boundary.md) — whose data it touches
+
+---
+
+Chapter 15 · 1 of 10 · Next → [Data boundary](data-boundary.md)

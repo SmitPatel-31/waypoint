@@ -1,31 +1,44 @@
 # Demo recording
 
 ## Executive summary
-The recording needs to show one edit from the tool call through the decision in the browser. The existing film uses a synthetic voice. My own walkthrough is still pending.
+The submitted demo is "Waypoint - Inside the Loop" (3:43). It shows the real app on a live Claude-planned trip, then where the loop, the tool policy and the human gate live in the code, and ends on one limit. **The narration is a synthetic voice (Kokoro `am_onyx`) reading a script in the first person as me; it is not my own voice.** I chose to keep it on 2026-12-19. The film is assembled from screen captures of a live run plus code and record scenes; it is not one continuous screen recording.
 
-## Existing film
+## Submitted demo: "Inside the Loop"
 
-[Local film](youtube/smit-waypoint-film/Waypoint%20-%20Smit%20Patel%20-%20Final%20Project%20Film%20%281080p%29.mp4) (4:03 per the build log, local workspace only)
+- Link: _to be added after upload_
+- Filename: `Waypoint - Inside the Loop - Smit Patel (1080p).mp4`
+- SHA-256: `7ce42d0a7cd2601464ac9a8cad77a192b395806b010b9ad83453fe8e756ab03e`
+- Length: 3:43 (223.6 s), 1920x1080, 13,227,506 bytes
+- Kept out of GitHub: `youtube/` is in `.gitignore`. The build record (`BUILD-LOG.md`, `SHOTLIST.md`, `beat_sheet.json`) sits next to the MP4 locally.
 
-- Filename — `Waypoint - Smit Patel - Final Project Film (1080p).mp4`
-- SHA-256 — `afb44ccbd6c727c5a6dce47996a085c2054a70f0adae57533fadfb25592a9570`
+### What is real, what is assembled, what is synthetic
+- **Real:** the trip pages were captured from a live run with the Claude planner on (a separate backend on :8011 and frontend on :3011, started from this repo). The code shown is this repo's code. The decision record at 2:22 is my own approval of gate `03e5dd3b8736` on 2026-12-18 (see [packet/evidence.md](packet/evidence.md#my-gate-decision--december-18-2026)).
+- **Not decided in the film:** the gate opened during the capture run was left undecided; no name was typed. The decision shown is the Dec 18 record from another trip.
+- **Assembled:** scenes were rendered with the brutalist.art `ai-explainer` pipeline (Remotion) from the captures, with boxes and callouts added.
+- **Synthetic:** the voice. The script was written with Claude from my outline; the voice reads it in the first person.
 
-## Walkthrough outline (target 4:30)
+### Where to look
+| Time | What it shows |
+|---|---|
+| 0:18 | The real trip page: Claude planner on, known cost, a plan not a booking |
+| 0:33 | The app running: transport, hotel, day schedule with hours, budget |
+| 1:09 | The loop: observe, decide, act, record, stop; the step budget |
+| 1:26 | Loop code: `claude_agent.py` `_loop`, `max_steps=10`, stop conditions |
+| 1:44 | Tools and permissions: `policy.py` `ALLOWED_TOOLS`, `authorize`; a `book_hotel` call refused |
+| 2:03 | The human gate in the browser: only day 2 changes, cost before and after, SHA-256, name field |
+| 2:22 | My Dec 18 decision record: the seen hash matches the proposal hash |
+| 2:38 | Gate code: `gate.py` `digest` and `decide` |
+| 2:54 | `trips.py`: a failing edit never reaches the gate; checks run again at approval |
+| 3:11 | One limit: the hash proves the browser had the proposal, not that a person read it |
 
-- 0:00–0:40 — Show the original trip and point out the crowded day.
-- 0:40–1:50 — Open a run trace. Follow one tool request to its result and explain what makes the loop stop.
-- 1:50–2:40 — Ask for a lighter day 2. Compare the stops and the cost.
-- 2:40–3:50 — Decide in the drawer and check the saved version and neighboring days.
-- 3:50–4:30 — Point out one missing cost and explain what the total leaves out.
+## Earlier film (November pitch, not the submitted demo)
 
-## Personal recording (pending)
-- Link:
-- Filename:
-- SHA-256: (`shasum -a 256 <file>`)
-- Shows: loop at __, tools at __, human gate at __
+- Filename: `Waypoint - Smit Patel - Final Project Film (1080p).mp4` (4:03, local only, synthetic voice)
+- SHA-256: `afb44ccbd6c727c5a6dce47996a085c2054a70f0adae57533fadfb25592a9570`
 
 ## Links (each is a claim — open the target and confirm)
-- README.md — "Where the agentic parts live" (what the recording should point at)
+- README.md — "Where the agentic parts live" (what the recording points at)
+- packet/evidence.md — my Dec 18 gate decision, shown at 2:22
 - backend/waypoint/claude_agent.py — the loop
 - backend/waypoint/policy.py — the tool policy
 - frontend/app/components/GatePanel.tsx — the human gate

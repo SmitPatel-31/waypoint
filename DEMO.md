@@ -31,6 +31,16 @@ The submitted demo is "Waypoint - Inside the Loop" (3:43). It shows the real app
 | 2:54 | `trips.py`: a failing edit never reaches the gate; checks run again at approval |
 | 3:11 | One limit: the hash proves the browser had the proposal, not that a person read it |
 
+## Frontend walkthrough (companion video)
+
+- Link: https://drive.google.com/file/d/1_OyVcCUXrZLAvzpwYVGAsji82WRVpmSE/view?usp=sharing (Google Drive, shared by link)
+- Filename: `Screen Recording 2026-12-18 at 9.11.13 AM.mov` (macOS screen recording, kept locally, not in GitHub)
+- SHA-256: `d1034273ffc9ecfe50763d03c2eeabb595b239ac992b1fcd01cbb5b8da23e84f`
+- Length: 0:45, 3020x1530, **no audio** (no narration)
+- Recorded: 2026-12-18 at 9:11 am CST, about a minute after my approval of gate `03e5dd3b8736` at 9:10:02 am CST.
+
+What it shows: the Los Angeles trip page (Jan 17–20, $554 known of $2,500) scrolled top to bottom after the approval. The "Change approved by Smit" notice is on screen, and the Decisions panel lists "approved · Day 2 'make day 2 more relaxed' · Smit · 2026-12-18 15:10". Day 2 still opens with Barnsdall Art Park. It does not show the drawer or the approval click itself; those happened just before the recording started. The decision is recorded in [packet/evidence.md](packet/evidence.md#my-gate-decision--december-18-2026).
+
 ## Earlier film (November pitch, not the submitted demo)
 
 - Filename: `Waypoint - Smit Patel - Final Project Film (1080p).mp4` (4:03, local only, synthetic voice)

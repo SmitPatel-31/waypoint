@@ -1,12 +1,26 @@
 # Stranger run
 
 ## Executive summary
-A clean install caught a type error that my working folder hid. I still need someone new to follow the README and show me where they get stuck.
+Henil Gajjar, a software engineer who did not help build Waypoint, set it up from the GitHub README on his own machine. He got it running without a major blocker. His questions were about where the hotel and other trip data come from and which API keys are needed, so I added an "Optional keys" table to the README's Install section.
 
 ## Content
-**No stranger has run it yet** (as of 2026-12-10). The roadmap's stranger run (a classmate, Dec 16) is Smit's step.
-What exists instead is a clean-clone self-test, run by Claude in Smit's session on 2026-12-10. A self-test does not
-show what a stranger would get stuck on, because the person running it already knows the project.
+
+### Stranger run: Henil Gajjar
+- **Who:** Henil Gajjar, a software engineer and my roommate. He did not help build Waypoint.
+- **How it was set up:** I asked him to go to the GitHub repository (github.com/SmitPatel-31/waypoint) and set up the project by following the README. _(Smit: say whether he used any API keys, e.g. "no keys; rules planner")_
+- **Date / commit / machine:** _(Smit to fill: date of the run, the commit he cloned, his OS and Python/Node versions)_
+- **Outcome:** He set the project up without any major issue. His background in software engineering made the install steps straightforward for him.
+- **Where he had questions:** how the hotel information is obtained, and which data APIs the project depends on (which ones need a key and what happens without one).
+- **Help given:** I answered those questions myself. _(Smit: add anything else you helped with, or "nothing else")_
+- **What I changed as a result:** the README explained the data sources only in a table far below Install, so the key question was not answered at the point where a new user needs it. I added an **"Optional keys"** table to [README.md "Install"](README.md#install): each key, what it turns on, and what the app does without it (for hotels: a lodging listing from the travel guide instead of a priced Google Hotels search). The table was drafted with Claude on 2026-12-20 from Henil's questions.
+
+### What this run can and cannot show
+- It shows that a software engineer can set the project up from the README alone, and that the data and key requirements were the least clear part.
+- It cannot show how a less technical user would do. Henil's experience let him get past steps a beginner might find hard, so "no major issue" is a statement about this tester, not about every reader.
+- I did not time each step or keep a log during the run; this account is written from what Henil told me afterwards.
+
+### Earlier: clean-clone self-test (not a stranger)
+A self-test does not show what a stranger would get stuck on, because the person running it already knows the project. It is kept here because it caught a real install bug.
 
 **Clean-clone self-test (2026-12-10, commit `4afcf23`, macOS, Python 3.12, Node 22):**
 - `git clone` of the local repo into a temp folder (no `.env`, no `.venv`, no `node_modules`, no caches).
@@ -23,11 +37,7 @@ show what a stranger would get stuck on, because the person running it already k
 - Not covered then: Docker (built and started on 2026-12-13/14, see README "What ran"), the GitHub Actions run,
   Windows/Linux, a person other than the builders.
 
-## Next run
-
-Give the tester the README and a fresh checkout. Ask them to plan a trip and change one day. Record the date, commit, operating system, first command that stalls, what they expected and any help given. Check the saved trip together afterward and record the README change that would have helped.
-
 ## Links (each is a claim — open the target and confirm)
-- README.md — "Install", "Tests" and "Usage (run it)"
+- README.md — "Install" (the Optional keys table added after Henil's run), "Tests" and "Usage (run it)"
 - frontend/app/layout.tsx — the `LayoutProps` fix
 - FRICTIONAL.md — 2026-12-10

@@ -49,6 +49,17 @@ cd backend && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 cd frontend && npm install
 ```
 
+**Optional keys (added after the stranger run).** Without any key, Waypoint plans with the rules planner and free public data, and shows fares, hotels and events as "unavailable" or as a guide listing instead of guessing. To turn more on, copy `backend/.env.example` to `backend/.env` and fill in what you have:
+
+| Key | Turns on | Without it |
+|---|---|---|
+| `ANTHROPIC_API_KEY` (or `ant auth login`) | Claude planner and free-text edits | Rules planner; only "make day N more relaxed" edits |
+| `SERPAPI_KEY` (free tier at serpapi.com) | Flight fares, hotel search with prices, events | Fares "unavailable"; lodging from the travel guide; events from Ticketmaster if keyed, else none |
+| `TICKETMASTER_API_KEY` | Events (if no SerpApi key) | Events "unavailable" |
+| `GSA_API_KEY` | US per-diem lodging estimates at a higher rate limit | Public `DEMO_KEY` |
+
+Where each piece of data comes from is listed under [Data sources](#data-sources-all-keyless-unless-noted).
+
 ## Tests
 ```bash
 cd backend && .venv/bin/python -m unittest discover -s tests -v

@@ -5,7 +5,7 @@ The submitted demo is "Waypoint - Inside the Loop" (3:43). It shows the real app
 
 ## Submitted demo: "Inside the Loop"
 
-- Link: _to be added after upload_
+- Link: https://drive.google.com/file/d/1guToIhKXQL8qFia5nyaoeEqtL6Y83vqK/view?usp=sharing (Google Drive, shared by link)
 - Filename: `Waypoint - Inside the Loop - Smit Patel (1080p).mp4`
 - SHA-256: `7ce42d0a7cd2601464ac9a8cad77a192b395806b010b9ad83453fe8e756ab03e`
 - Length: 3:43 (223.6 s), 1920x1080, 13,227,506 bytes
